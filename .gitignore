@@ -1,0 +1,30 @@
+# ---- 系统 / 编辑器 ----
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# ---- WorkBuddy 本地数据（测试脚本、后端改动副本、抖音素材等）----
+.workbuddy/
+*.miora
+
+# ---- 小程序私密配置（含 AppID / 域名 / 邮箱，绝不入库）----
+# 仓库只保留 config.example.js 与 project.config.example.json 模板
+config.js
+project.config.json
+project.private.config.json
+
+# ---- 依赖 ----
+node_modules/
+server/node_modules/
+
+# ---- 后端敏感数据（绝不入库）----
+server/.env
+server/data/
+server/logs/
+server/backups/
+
+# ---- 备份 / 临时文件 ----
+*.bak.*
+*.bak
+*.tmp

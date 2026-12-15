@@ -1,0 +1,13 @@
+@import "../share/share.wxss";
+
+.fv-bar {
+  margin-top: 24rpx;
+}
+
+.fv-bar .segmented {
+  margin: 0 0 14rpx;
+}
+
+.fv-bar .period-nav {
+  padding-bottom: 24rpx;
+}

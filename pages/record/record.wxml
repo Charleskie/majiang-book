@@ -1,0 +1,92 @@
+<view class="form-pad">
+  <view wx:if="{{error}}" class="sum-hint warn" style="margin-bottom:18rpx" bindtap="retry">{{error}}，点此重试</view>
+
+  <view class="f-card">
+    <view class="f-row">
+      <view class="cell">
+        <view class="f-label">日期</view>
+        <picker mode="date" value="{{date}}" bindchange="onDate">
+          <view class="picker-box">{{date}}</view>
+        </picker>
+      </view>
+      <view class="cell">
+        <view class="f-label">时间</view>
+        <picker mode="time" value="{{time}}" bindchange="onTime">
+          <view class="picker-box">{{time}}</view>
+        </picker>
+      </view>
+    </view>
+    <view class="f-label" style="margin-top:28rpx">地点 <text class="opt">可选</text></view>
+    <input class="f-input" maxlength="200" placeholder="比如 老地方茶馆" value="{{location}}" bindinput="onLocation" />
+  </view>
+
+  <view class="f-card">
+    <view class="f-label">我的输赢 <text class="opt">正数赢，负数输，必填</text></view>
+    <view class="amount-big">
+      <text class="cur">¥</text>
+      <input type="digit" value="{{myAbs}}" maxlength="10" placeholder="0" bindinput="onMyInput" />
+      <view class="sign-btn {{mySign<0?'on':''}}" bindtap="toggleMySign">{{mySign<0?'输':'赢'}}</view>
+    </view>
+    <view class="quick">
+      <view class="q" data-v="10" bindtap="quick">+10</view>
+      <view class="q" data-v="50" bindtap="quick">+50</view>
+      <view class="q" data-v="100" bindtap="quick">+100</view>
+      <view class="q" data-v="-50" bindtap="quick">-50</view>
+      <view class="q" data-v="-100" bindtap="quick">-100</view>
+      <view class="q" data-v="0" bindtap="quickClear">清零</view>
+    </view>
+  </view>
+
+  <view class="f-card">
+    <view class="f-label">参与麻友 <text class="opt">1~3 位</text></view>
+    <view class="chips">
+      <view wx:for="{{chipList}}" wx:key="friendId" class="chip {{item.selected?'on':''}}" data-id="{{item.friendId}}" bindtap="toggleFriend">
+        <image wx:if="{{item.avatarUrl}}" class="av" src="{{item.avatarUrl}}" mode="aspectFill" />
+        <text wx:else class="av">{{item.avatar}}</text>
+        <text>{{item.name}}</text>
+        <text wx:if="{{item.deleted}}" class="del-mini">已删</text>
+        <text wx:if="{{item.selected}}" class="tick">✓</text>
+      </view>
+      <view class="chip add" bindtap="openFriendSheet">+ 新增麻友</view>
+    </view>
+    <view wx:if="{{players.length}}">
+      <view wx:for="{{players}}" wx:key="friendId" class="player-row">
+        <image wx:if="{{item.avatarUrl}}" class="av" src="{{item.avatarUrl}}" mode="aspectFill" />
+        <text wx:else class="av">{{item.avatar}}</text>
+        <text class="nm">{{item.name}}</text>
+        <view class="amt-box">
+          <input type="digit" value="{{item.abs}}" maxlength="10" placeholder="不填" data-index="{{index}}" bindinput="onPlayerAmount" />
+          <text class="unit">元</text>
+        </view>
+        <view class="sign-btn {{item.sign<0?'on':''}}" data-index="{{index}}" bindtap="togglePlayerSign">{{item.sign<0?'输':'赢'}}</view>
+      </view>
+    </view>
+    <view wx:if="{{hint.text}}" class="sum-hint {{hint.cls}}">{{hint.text}}</view>
+  </view>
+
+  <view class="f-card">
+    <view class="f-label">备注 <text class="opt">可选</text></view>
+    <input class="f-input" maxlength="200" placeholder="记点什么，比如 连庄两把" value="{{remark}}" bindinput="onRemark" />
+  </view>
+</view>
+
+<view class="savebar">
+  <button class="btn" bindtap="save" disabled="{{saving}}">{{id ? '保存修改' : '保存这一场'}}</button>
+  <button wx:if="{{id}}" class="btn ghost danger" bindtap="remove">删除这一场</button>
+</view>
+
+<!-- 新增麻友弹层 -->
+<view wx:if="{{sheetShow}}" class="sheet-mask" bindtap="closeFriendSheet">
+  <view class="sheet" catchtap="noop">
+    <view class="h3">新增麻友</view>
+    <view class="f-label">昵称</view>
+    <input class="f-input" maxlength="20" placeholder="比如 老王" value="{{sheetName}}" bindinput="onSheetName" />
+    <view class="f-label">头像</view>
+    <view class="emoji-pick">
+      <view wx:for="{{emojiList}}" wx:key="*this" class="e {{sheetAvatar===item?'on':''}}" data-v="{{item}}" bindtap="pickEmoji">{{item}}</view>
+    </view>
+    <view class="sheet-actions">
+      <button class="btn" bindtap="saveFriend">保存</button>
+    </view>
+  </view>
+</view>

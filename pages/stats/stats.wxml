@@ -1,0 +1,214 @@
+<view class="pad">
+  <view class="segmented">
+    <view class="seg {{tab==='me'?'on':''}}" data-v="me" bindtap="switchTab">我的</view>
+    <view class="seg {{tab==='friends'?'on':''}}" data-v="friends" bindtap="switchTab">麻友</view>
+    <view class="seg {{tab==='share'?'on':''}}" data-v="share" bindtap="switchTab">分享<text wx:if="{{shareUnread && tab !== 'share'}}" class="seg-badge">{{shareUnread}}</text></view>
+  </view>
+
+  <view wx:if="{{loading}}" class="card loading">加载中…</view>
+  <view wx:elif="{{error}}" class="card empty">{{error}}</view>
+
+  <block wx:elif="{{tab==='me'}}">
+    <view class="hero-sm">
+      <view class="row1">
+        <view>
+          <view class="k">累计总输赢</view>
+          <view class="v {{me.netTone}}">{{me.netText}}</view>
+        </view>
+        <view style="text-align:right">
+          <view class="k">累计场次</view>
+          <view class="v">{{me.count}}</view>
+        </view>
+      </view>
+      <view class="divider"></view>
+      <view class="two">
+        <view class="it">
+          <view class="k2">胜率</view>
+          <view class="v2">{{me.winRate}}</view>
+        </view>
+        <view class="it">
+          <view class="k2">胜 / 负 / 平</view>
+          <view class="v2">{{me.win}} / {{me.lose}} / {{me.draw}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="share-entry" bindtap="openShare">
+      <text class="ico">📤</text>
+      <view class="grow">
+        <view class="t">分享战绩</view>
+        <view class="s">单天 / 单周 / 单月，发给麻友或微信好友</view>
+      </view>
+      <text class="chev">›</text>
+    </view>
+
+    <view class="share-entry" bindtap="openFriendShare">
+      <text class="ico">👀</text>
+      <view class="grow">
+        <view class="t">麻友战绩共享<text wx:if="{{friendShareOn}}" class="fs-on-tag">已开启</text></view>
+        <view class="s">可为指定麻友开启，互看单天 / 单周 / 单月战绩</view>
+      </view>
+      <text class="chev">›</text>
+    </view>
+
+    <view class="stat-grid">
+      <view class="stat">
+        <view class="k">🔥 最长连胜</view>
+        <view class="v">{{me.winStreak}} 场</view>
+      </view>
+      <view class="stat">
+        <view class="k">💧 最长连败</view>
+        <view class="v">{{me.loseStreak}} 场</view>
+      </view>
+      <view class="stat">
+        <view class="k">最佳月份</view>
+        <view class="v {{me.bestTone}}">{{me.bestText}}</view>
+        <view class="s">{{me.bestLabel}}</view>
+      </view>
+      <view class="stat">
+        <view class="k">最差月份</view>
+        <view class="v {{me.worstTone}}">{{me.worstText}}</view>
+        <view class="s">{{me.worstLabel}}</view>
+      </view>
+    </view>
+
+    <view class="card trend-card">
+      <view class="trend-title">近 6 个月净输赢</view>
+      <view class="trend-body">
+        <view class="trend-zero"></view>
+        <view wx:for="{{trend}}" wx:key="index" class="tcol">
+          <view wx:if="{{item.net !== 0}}" class="tbar {{item.tone}}" style="height:{{item.h}}%"></view>
+          <view wx:else class="tbar z"></view>
+          <view class="tlabel">{{item.label}}</view>
+        </view>
+      </view>
+      <view class="trend-legend">绿条赢 / 红条输</view>
+    </view>
+  </block>
+
+  <block wx:elif="{{tab==='friends'}}">
+    <view class="card">
+      <view wx:for="{{friends}}" wx:key="friendId" class="friend-row" data-id="{{item.friendId}}" bindtap="goFriend">
+        <image wx:if="{{item.avatarUrl}}" class="friend-av" src="{{item.avatarUrl}}" mode="aspectFill" />
+        <view wx:else class="friend-av" style="{{item.avatarBg}}">{{item.avatarText}}</view>
+        <view class="friend-nm">
+          <view class="n">
+            <text>{{item.name}}</text>
+            <text wx:if="{{item.deleted}}" class="del-tag">已删</text>
+          </view>
+          <text class="s">同场 {{item.count}} 次 · 胜率 {{item.myWinRate}}</text>
+        </view>
+        <view class="friend-amt">
+          <view class="v {{item.myNetTone}}">{{item.myNetText}}</view>
+          <view class="p">{{item.friendNetText}}</view>
+        </view>
+      </view>
+      <view wx:if="{{!friends.length}}" class="empty">还没有麻友，去「我的」添加</view>
+    </view>
+    <view class="cal-tip">👥 点麻友看和他的全部战绩</view>
+  </block>
+
+  <block wx:else>
+    <view class="share-entry" bindtap="openShare">
+      <text class="ico">📤</text>
+      <view class="grow">
+        <view class="t">分享战绩</view>
+        <view class="s">单天 / 单周 / 单月，发给麻友或微信好友</view>
+      </view>
+      <text class="chev">›</text>
+    </view>
+
+    <view class="sec-head">
+      <text class="t">收到的战绩</text>
+      <text class="link">{{shareData.received.length}} 条</text>
+    </view>
+    <view class="card" style="margin-bottom:24rpx">
+      <view wx:for="{{shareData.received}}" wx:key="token" class="friend-row" data-token="{{item.token}}" bindtap="openReceived">
+        <image wx:if="{{item.avatarUrl}}" class="friend-av" src="{{item.avatarUrl}}" mode="aspectFill" />
+        <view wx:else class="friend-av" style="{{item.avatarBg}}">{{item.avatarText}}</view>
+        <view class="friend-nm">
+          <view class="n">
+            <text>{{item.ownerName}}</text>
+            <text wx:if="{{item.unread}}" class="unread-tag">未读</text>
+          </view>
+          <text class="s">{{item.periodName}} · {{item.rangeLabel}} · {{item.summaryText}}</text>
+        </view>
+        <text class="chev" style="color:#C9CFC9;font-size:32rpx">›</text>
+      </view>
+      <view wx:if="{{!shareData.received.length}}" class="empty" style="padding:40rpx 0">还没收到战绩分享</view>
+    </view>
+
+    <view class="sec-head">
+      <text class="t">我发出的分享</text>
+      <text class="link">取消后链接立即失效</text>
+    </view>
+    <view class="card" style="margin-bottom:24rpx">
+      <view wx:for="{{shareData.mine}}" wx:key="id" class="sh-mine">
+        <view class="sh-mine-head">
+          <view class="sh-mine-title">{{item.periodName}} · {{item.rangeLabel}}</view>
+          <text class="sh-status {{item.expired ? 'off' : ''}}">{{item.statusText}}</text>
+        </view>
+        <view class="sh-mine-sub">查看 {{item.viewCount}} 次</view>
+        <view wx:if="{{item.recipientsText}}" class="sh-mine-sub">发给麻友：{{item.recipientsText}}</view>
+        <view class="sh-mine-actions">
+          <button wx:if="{{item.active}}" class="btn ghost" open-type="share" data-share-path="{{item.path}}" data-share-title="{{item.shareTitle}}" data-share-image="/assets/share/record-cover.png">转发给微信好友</button>
+          <button class="btn danger" data-id="{{item.id}}" bindtap="revokeShare">取消分享</button>
+        </view>
+      </view>
+      <view wx:if="{{!shareData.mine.length}}" class="empty" style="padding:40rpx 0">还没发出过战绩分享</view>
+    </view>
+    <view class="cal-tip">🔒 只有你主动分享的单天 / 单周 / 单月战绩可被查看，未分享的记录不会公开</view>
+  </block>
+
+  <view class="footer-space"></view>
+</view>
+
+<!-- 分享战绩弹层 -->
+<view wx:if="{{shareSheet.show}}" class="sheet-mask" bindtap="closeShareSheet">
+  <view class="sheet" catchtap="noop">
+    <view class="h3">分享战绩</view>
+
+    <view class="f-label">时间范围</view>
+    <view class="segmented sh-seg">
+      <view class="seg {{shareSheet.period==='day'?'on':''}}" data-v="day" bindtap="pickSharePeriod">单天</view>
+      <view class="seg {{shareSheet.period==='week'?'on':''}}" data-v="week" bindtap="pickSharePeriod">单周</view>
+      <view class="seg {{shareSheet.period==='month'?'on':''}}" data-v="month" bindtap="pickSharePeriod">单月</view>
+    </view>
+    <view class="period-nav sh-nav">
+      <view class="icon-btn" bindtap="sharePrev">‹</view>
+      <text class="pl">{{shareSheet.rangeLabel}}</text>
+      <view class="icon-btn" bindtap="shareNext">›</view>
+    </view>
+
+    <view class="f-label">发给麻友 <text class="opt">可选 · 在小程序「战绩-分享」查看</text></view>
+    <view wx:if="{{shareSheet.friendOptions.length}}" class="sh-friend-pick">
+      <view wx:for="{{shareSheet.friendOptions}}" wx:key="id" class="invite-opt {{item.checked ? 'on' : ''}}" data-id="{{item.id}}" bindtap="toggleShareFriend">
+        <view class="radio"></view>
+        <view class="grow">
+          <view class="t1">{{item.name}}</view>
+        </view>
+      </view>
+    </view>
+    <view wx:else class="invite-tip">还没有绑定微信的麻友。可在「我的 → 邀请微信好友」绑定后在小程序内发送，也可以直接转发给微信好友。</view>
+
+    <block wx:if="{{!shareSheet.ready}}">
+      <view class="sheet-actions">
+        <button class="btn" bindtap="createShare" disabled="{{shareSheet.loading}}">{{shareSheet.loading ? '生成中…' : '生成分享'}}</button>
+      </view>
+      <view class="invite-tip">仅展示所选时段的战绩，其余记录不会公开；分享 30 天内有效，可随时在「分享」里取消。</view>
+    </block>
+    <block wx:else>
+      <view class="invite-ready">
+        <view wx:if="{{shareSheet.deliveredText}}">{{shareSheet.deliveredText}}</view>
+        <view wx:if="{{shareSheet.skippedText}}">{{shareSheet.skippedText}}</view>
+        <view wx:if="{{!shareSheet.deliveredText && !shareSheet.skippedText}}">分享已生成，点下面按钮发给微信好友</view>
+      </view>
+      <view class="sheet-actions">
+        <button class="btn" open-type="share" data-share-path="{{shareSheet.path}}" data-share-title="{{shareSheet.shareTitle}}" data-share-image="/assets/share/record-cover.png">转发给微信好友</button>
+      </view>
+      <view class="sheet-actions">
+        <button class="btn ghost" bindtap="closeShareSheet">完成</button>
+      </view>
+    </block>
+  </view>
+</view>

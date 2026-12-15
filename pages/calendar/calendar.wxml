@@ -1,0 +1,43 @@
+<view class="pad">
+  <view class="cal-head">
+    <view class="icon-btn" bindtap="prevMonth">‹</view>
+    <view class="tt">{{monthTitle}}</view>
+    <view class="icon-btn" bindtap="nextMonth">›</view>
+  </view>
+
+  <view class="cal-week">
+    <view class="w">一</view>
+    <view class="w">二</view>
+    <view class="w">三</view>
+    <view class="w">四</view>
+    <view class="w">五</view>
+    <view class="w">六</view>
+    <view class="w">日</view>
+  </view>
+
+  <view class="cal-grid">
+    <view
+      wx:for="{{cells}}"
+      wx:key="index"
+      class="cal-cell {{item.empty ? 'empty' : ''}} {{item.has ? 'has' : ''}} {{item.today ? 'today' : ''}}"
+      data-date="{{item.date}}"
+      bindtap="tapDay"
+    >
+      <block wx:if="{{!item.empty}}">
+        <view class="dnum">{{item.day}}</view>
+        <view wx:if="{{item.has}}" class="damt {{item.tone}}">{{item.netText}}</view>
+      </block>
+    </view>
+  </view>
+
+  <view class="cal-sum">
+    <text>本月合计 · {{monthCount}} 场</text>
+    <text class="v {{monthTone}}">{{monthNetText}}</text>
+  </view>
+
+  <view wx:if="{{loading}}" class="loading">加载中…</view>
+  <view wx:elif="{{error}}" class="empty">{{error}}</view>
+  <view wx:else class="cal-tip">👆 点任意日期看当天场次</view>
+
+  <view class="footer-space"></view>
+</view>

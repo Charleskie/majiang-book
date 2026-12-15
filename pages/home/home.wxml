@@ -1,0 +1,58 @@
+<view class="hero">
+  <view class="greet">{{greet}}，{{nickname}}</view>
+  <view class="dateline">
+    <text>{{todayCN}}</text>
+    <text class="tag">本周已记 {{week.count}} 场</text>
+  </view>
+  <view class="netcards">
+    <view class="netcard">
+      <view class="lb">本周净输赢</view>
+      <view class="val {{week.tone}}">{{week.netText}}</view>
+      <view class="sub">{{week.count}} 场 · 胜率 {{week.winRate}}</view>
+    </view>
+    <view class="netcard small">
+      <view class="lb">本月净输赢</view>
+      <view class="val {{month.tone}}">{{month.netText}}</view>
+      <view class="sub">{{month.count}} 场</view>
+    </view>
+  </view>
+</view>
+
+<button class="btn-record" bindtap="goRecord">
+  <text class="plus">+</text>
+  <text>记一场</text>
+</button>
+
+<view class="pad">
+  <view class="sec-head">
+    <text class="t">最近记录</text>
+    <text class="link" bindtap="goCalendar">查看日历 ›</text>
+  </view>
+
+  <view wx:if="{{error}}" class="card" style="padding:40rpx;text-align:center">
+    <view class="empty" style="padding:20rpx 0">{{error}}</view>
+    <button class="btn ghost" style="width:300rpx;margin:0 auto;height:80rpx;font-size:28rpx" bindtap="load">重试</button>
+  </view>
+
+  <view wx:elif="{{loading}}" class="card loading">加载中…</view>
+
+  <view wx:else class="card">
+    <view wx:for="{{recent}}" wx:key="id" class="g-row" data-id="{{item.id}}" bindtap="goGame">
+      <view class="g-date">
+        <view class="d">{{item.day}}</view>
+        <view class="m">{{item.monthLabel}}</view>
+      </view>
+      <view class="g-main">
+        <view class="g-title">{{item.title}}</view>
+        <view class="g-sub">{{item.sub}}</view>
+      </view>
+      <view class="g-amount amount {{item.tone}}">{{item.amtText}}</view>
+    </view>
+    <view wx:if="{{!recent.length}}" class="empty">
+      <text class="big">🀄</text>
+      还没有记录，点上面按钮记第一场
+    </view>
+  </view>
+
+  <view class="footer-space"></view>
+</view>

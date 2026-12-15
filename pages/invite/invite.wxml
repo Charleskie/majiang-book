@@ -1,0 +1,64 @@
+<view class="inv-page">
+  <view wx:if="{{loading}}" class="card loading">加载中…</view>
+
+  <view wx:elif="{{error}}" class="inv-card">
+    <view class="inv-emoji">🀄</view>
+    <view class="inv-title">邀请打不开</view>
+    <view class="inv-sub">{{error}}</view>
+    <view class="inv-actions">
+      <button class="btn" bindtap="goHome">去首页</button>
+    </view>
+  </view>
+
+  <view wx:else class="inv-card">
+    <view class="inv-av-wrap">
+      <image wx:if="{{avatarUrl}}" class="inv-av" src="{{avatarUrl}}" mode="aspectFill" />
+      <view wx:else class="inv-av" style="{{avatarBg}}">{{avatarText}}</view>
+    </view>
+    <view class="inv-from">{{inviterNickname}} 邀请你</view>
+    <view class="inv-title">成为来一局麻的麻友</view>
+
+    <block wx:if="{{isSelf}}">
+      <view class="inv-state">这是你自己的邀请卡片</view>
+      <view class="inv-sub">把它转发给微信好友，对方点开并同意后即可绑定为麻友。</view>
+    </block>
+
+    <block wx:elif="{{status === 'pending'}}">
+      <view class="inv-sub">同意后你们会互相出现在对方的麻友列表里，头像和昵称自动同步；各自的账本仍然互相独立。</view>
+      <view class="inv-actions">
+        <button class="btn ghost" bindtap="decline" disabled="{{responding}}">忽略</button>
+        <button class="btn" bindtap="accept" disabled="{{responding}}">{{responding ? '处理中…' : '同意并成为麻友'}}</button>
+      </view>
+      <view class="inv-tip">邀请 7 天内有效，仅第一位同意的微信好友生效</view>
+    </block>
+
+    <block wx:elif="{{status === 'accepted' && acceptedByMe}}">
+      <view class="inv-state ok">✓ 已添加为麻友</view>
+      <view class="inv-sub">你和 {{inviterNickname}} 已经互相出现在对方的麻友列表里了。</view>
+      <view class="inv-actions">
+        <button class="btn ghost" bindtap="goHome">去首页</button>
+        <button class="btn" bindtap="goMine">查看麻友列表</button>
+      </view>
+    </block>
+
+    <block wx:elif="{{status === 'accepted'}}">
+      <view class="inv-state">该邀请已被使用</view>
+      <view class="inv-sub">这张邀请卡片已经被其他微信好友接受了，请让 {{inviterNickname}} 重新生成一张发给你。</view>
+    </block>
+
+    <block wx:elif="{{status === 'rejected' && rejectedByMe}}">
+      <view class="inv-state">你已忽略该邀请</view>
+      <view class="inv-sub">如果改变主意，可以让 {{inviterNickname}} 重新发一张邀请卡片。</view>
+    </block>
+
+    <block wx:elif="{{status === 'rejected'}}">
+      <view class="inv-state">邀请已失效</view>
+      <view class="inv-sub">请让 {{inviterNickname}} 重新生成一张邀请卡片。</view>
+    </block>
+
+    <block wx:else>
+      <view class="inv-state">邀请已过期</view>
+      <view class="inv-sub">邀请只有 7 天有效期，请让 {{inviterNickname}} 重新发一张给你。</view>
+    </block>
+  </view>
+</view>

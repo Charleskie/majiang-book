@@ -1,0 +1,1532 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>麻将账本 · 原型 v1</title>
+<style>
+:root{
+  --bg:#F3F0E8;
+  --card:#FFFFFF;
+  --ink:#1D2622;
+  --ink2:#7C867F;
+  --ink3:#A9B1AA;
+  --line:#EDE8DC;
+  --green:#0E6B45;
+  --green2:#12805A;
+  --deep:#0B4A31;
+  --gold:#C9A227;
+  --win:#0E8A5F;
+  --lose:#C4453B;
+  --radius:18px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+  background:radial-gradient(1200px 700px at 20% -10%,#2B3A31 0%,#1A1F1B 55%,#141713 100%);
+  color:#EDEAE0;min-height:100vh;
+  display:flex;justify-content:center;padding:40px 24px 60px;
+}
+.stage{display:flex;gap:56px;align-items:flex-start;flex-wrap:wrap;justify-content:center;max-width:1180px}
+
+/* ---------- 左侧说明面板 ---------- */
+.panel{width:330px;flex:none;padding-top:6px}
+.panel h1{font-size:22px;margin:0 0 6px;letter-spacing:.5px}
+.panel h1 .dot{color:var(--gold)}
+.panel .sub{font-size:13px;color:#9FA79F;line-height:1.7;margin-bottom:22px}
+.panel .sec-t{font-size:11px;letter-spacing:1.4px;color:#7E8A81;text-transform:uppercase;margin:22px 0 10px}
+.jump{display:flex;flex-wrap:wrap;gap:8px}
+.jump button{
+  font:inherit;font-size:12.5px;color:#DDE3DC;background:#242B25;border:1px solid #333C34;
+  padding:8px 13px;border-radius:999px;cursor:pointer;transition:.15s;
+}
+.jump button:hover{background:#2E372F;border-color:#46524A;color:#fff}
+.jump button.on{background:var(--green);border-color:var(--green2);color:#fff}
+.panel ul.notes{margin:0;padding-left:18px;font-size:12.5px;color:#9FA79F;line-height:1.8}
+.panel ul.notes b{color:#DDE3DC;font-weight:600}
+.legend{display:flex;gap:14px;font-size:12px;color:#9FA79F;margin-top:8px;align-items:center}
+.sw{width:22px;height:14px;border-radius:4px;display:inline-block;margin-right:6px;vertical-align:-2px}
+
+/* ---------- 手机外框 ---------- */
+.phone-wrap{flex:none;display:flex;flex-direction:column;align-items:center;gap:14px}
+.phone{
+  width:392px;height:836px;background:#0A0C0A;border-radius:54px;padding:11px;
+  box-shadow:0 40px 90px rgba(0,0,0,.6),0 0 0 1.5px #2A312B,inset 0 0 0 1px #1A1E1A;
+  position:relative;
+}
+.screen{
+  width:100%;height:100%;border-radius:44px;overflow:hidden;background:var(--bg);
+  display:flex;flex-direction:column;position:relative;
+}
+.notch{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:112px;height:26px;background:#0A0C0A;border-radius:0 0 16px 16px;z-index:40}
+.homebar{position:absolute;bottom:5px;left:50%;transform:translateX(-50%);width:118px;height:5px;border-radius:3px;background:#1D2622;opacity:.28;z-index:40}
+.phone-cap{font-size:12px;color:#77837A;letter-spacing:.3px}
+
+/* ---------- 状态栏 / 导航栏 / 底栏 ---------- */
+.statusbar{
+  height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;
+  padding:0 26px 0 30px;font-size:13.5px;font-weight:600;letter-spacing:.3px;
+  color:var(--ink);z-index:10;
+}
+.statusbar.dark{color:#fff}
+.statusbar .icons{display:flex;align-items:center;gap:5px;font-size:12px}
+.barpill{display:inline-block;width:22px;height:11px;border-radius:3px;border:1.4px solid currentColor;position:relative;opacity:.9}
+.barpill::after{content:"";position:absolute;inset:1.6px;background:currentColor;border-radius:1px}
+.navbar{
+  height:44px;flex:none;display:flex;align-items:center;padding:0 10px;position:relative;
+  background:var(--bg);border-bottom:1px solid transparent;
+}
+.navbar.hidden{display:none}
+.navbar .ntitle{position:absolute;left:50%;transform:translateX(-50%);font-size:16px;font-weight:600;color:var(--ink);white-space:nowrap}
+.navback{
+  width:34px;height:34px;border:none;background:transparent;cursor:pointer;color:var(--ink);
+  display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:20px;line-height:1;padding:0;
+}
+.navback:active{background:#0000000d}
+.navright{margin-left:auto;font-size:14px;color:var(--green);font-weight:600;border:none;background:none;cursor:pointer;padding:8px}
+
+.content{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;-webkit-overflow-scrolling:touch}
+.content::-webkit-scrollbar{display:none}
+.content.dark-bg{background:var(--bg)}
+
+.tabbar{
+  height:58px;flex:none;display:flex;background:rgba(255,255,255,.97);
+  border-top:1px solid var(--line);padding-bottom:10px;box-sizing:content-box;
+  backdrop-filter:blur(12px);position:relative;z-index:20;
+}
+.tabbar.hidden{display:none}
+.tab{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  font-size:10px;color:#9BA49D;border:none;background:none;cursor:pointer;padding:6px 0 0;
+}
+.tab svg{width:23px;height:23px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tab.on{color:var(--green)}
+.tab.on svg{stroke-width:1.9}
+
+/* ---------- 通用 ---------- */
+.pad{padding:0 16px}
+.amount{font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:-.2px}
+.pos{color:var(--win)}
+.neg{color:var(--lose)}
+.zero{color:#8A938C}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:0 1px 2px rgba(30,40,30,.045)}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;margin:22px 0 10px;padding:0 2px}
+.sec-head .t{font-size:14px;font-weight:600;color:var(--ink)}
+.sec-head .link{font-size:12px;color:var(--ink2);cursor:pointer}
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  height:48px;border-radius:14px;border:none;font:inherit;font-size:16px;font-weight:600;
+  cursor:pointer;background:var(--green);color:#fff;
+}
+.btn:active{transform:scale(.99)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.danger{background:#fff;color:var(--lose);border:1px solid #F0D9D6}
+.empty{text-align:center;color:var(--ink3);font-size:13px;padding:46px 0}
+.empty .big{font-size:30px;display:block;margin-bottom:10px;opacity:.55}
+
+/* ---------- 首页 ---------- */
+.hero{
+  background:linear-gradient(158deg,#0A3E29 0%,#0C5336 48%,#0F6B47 100%);
+  color:#fff;padding:46px 20px 26px;border-radius:0 0 28px 28px;position:relative;overflow:hidden;
+}
+.hero::before{
+  content:"";position:absolute;right:-40px;top:-30px;width:210px;height:210px;border-radius:50%;
+  background:radial-gradient(circle,rgba(201,162,39,.22) 0%,transparent 65%);
+}
+.hero::after{
+  content:"";position:absolute;left:-30px;bottom:-70px;width:190px;height:190px;border-radius:50%;
+  background:radial-gradient(circle,rgba(255,255,255,.09) 0%,transparent 68%);
+}
+.hero .greet{font-size:20px;font-weight:700;margin:6px 0 4px;position:relative}
+.hero .dateline{font-size:12.5px;color:rgba(255,255,255,.72);position:relative;display:flex;align-items:center;gap:8px}
+.hero .dateline .tag{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:2px 7px;font-size:11px;color:#F1E8CE}
+.netcards{display:flex;gap:10px;margin-top:20px;position:relative}
+.netcard{
+  flex:1.25;background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.16);
+  border-radius:20px;padding:14px 16px;backdrop-filter:blur(6px);
+}
+.netcard.small{flex:1;background:rgba(255,255,255,.07)}
+.netcard .lb{font-size:11.5px;color:rgba(255,255,255,.72);letter-spacing:.4px}
+.netcard .val{font-size:32px;font-weight:700;margin:5px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.netcard.small .val{font-size:23px}
+.netcard .val.pos{color:#7BE0B4}
+.netcard .val.neg{color:#FFB3AC}
+.netcard .val.zero{color:#fff}
+.netcard .sub{font-size:11.5px;color:rgba(255,255,255,.62)}
+.btn-record{
+  display:flex;align-items:center;justify-content:center;gap:10px;width:calc(100% - 32px);
+  margin:18px 16px 6px;height:58px;border-radius:18px;border:none;cursor:pointer;
+  background:linear-gradient(135deg,#12935F,#0B4A31);color:#fff;font:inherit;font-size:17px;font-weight:700;
+  box-shadow:0 10px 24px rgba(11,74,49,.3),inset 0 1px 0 rgba(255,255,255,.14);letter-spacing:.5px;
+}
+.btn-record .plus{
+  width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);
+  display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:500;line-height:1;
+}
+.g-row{display:flex;align-items:center;gap:12px;padding:13px 15px;border-bottom:1px solid #F4F1E9;cursor:pointer}
+.g-row:last-child{border-bottom:none}
+.g-row:active{background:#FAF8F2}
+.g-date{width:42px;height:42px;border-radius:13px;background:#F5F2E9;display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
+.g-date b{font-size:16px;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.g-date span{font-size:9.5px;color:var(--ink3);margin-top:3px}
+.g-main{flex:1;min-width:0}
+.g-title{font-size:14px;color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-sub{font-size:11.5px;color:var(--ink3);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.g-amount{font-size:16.5px;font-variant-numeric:tabular-nums;font-weight:700;flex:none}
+
+/* ---------- 记一场 ---------- */
+.form-pad{padding:6px 16px 30px}
+.f-card{background:#fff;border-radius:20px;padding:13px 15px;margin-bottom:9px;box-shadow:0 1px 2px rgba(30,40,30,.045)}
+.f-label{font-size:12px;color:var(--ink2);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.f-label .opt{color:var(--ink3);font-size:11px}
+.f-row{display:flex;gap:10px}
+.f-input{
+  width:100%;border:none;background:#F7F5EE;border-radius:12px;padding:12px 13px;font:inherit;
+  font-size:15px;color:var(--ink);outline:none;
+}
+.f-input:focus{background:#F2EFE6;box-shadow:inset 0 0 0 1.5px #CBD9CE}
+.f-input::placeholder{color:#B6BDB6}
+.amount-big{display:flex;align-items:baseline;justify-content:center;gap:6px;padding:2px 0 0}
+.amount-big .cur{font-size:17px;color:var(--ink2);font-weight:600}
+.amount-big input{
+  width:170px;border:none;background:transparent;text-align:center;font:inherit;
+  font-size:36px;font-weight:700;color:var(--ink);outline:none;font-variant-numeric:tabular-nums;letter-spacing:-1px;
+}
+.amount-big input::placeholder{color:#DADFD8}
+.quick{display:flex;gap:7px;justify-content:center;margin-top:6px;flex-wrap:wrap}
+.quick button{
+  font:inherit;font-size:12px;color:var(--ink2);background:#F5F2E9;border:none;border-radius:10px;
+  padding:7px 8px;cursor:pointer;font-variant-numeric:tabular-nums;
+}
+.quick button:active{background:#EAE5D8}
+.chips{display:flex;flex-wrap:wrap;gap:9px}
+.chip{
+  display:flex;align-items:center;gap:7px;padding:7px 12px 7px 8px;border-radius:999px;
+  background:#F7F5EE;border:1.5px solid transparent;font-size:13.5px;color:var(--ink);cursor:pointer;
+}
+.chip .av{width:25px;height:25px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px}
+.chip.on{background:#E9F3EC;border-color:#7FB394;color:var(--deep)}
+.chip .tick{font-size:11px;color:var(--green);font-weight:700}
+.chip.add{border:1.5px dashed #D8D3C4;color:var(--ink2);background:transparent;padding:8px 14px}
+.player-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #F4F1E9}
+.player-row:first-of-type{border-top:none}
+.player-row .av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.player-row .nm{flex:1;font-size:14px;color:var(--ink)}
+.player-row input{
+  width:104px;border:none;background:#F7F5EE;border-radius:10px;padding:9px 11px;font:inherit;font-size:14px;
+  text-align:right;outline:none;color:var(--ink);font-variant-numeric:tabular-nums;
+}
+.player-row input:focus{box-shadow:inset 0 0 0 1.5px #CBD9CE;background:#F2EFE6}
+.player-row .unit{font-size:12px;color:var(--ink3);margin-left:-4px}
+.sum-hint{margin-top:12px;border-radius:12px;padding:11px 13px;font-size:12.5px;line-height:1.5;display:flex;gap:8px;align-items:flex-start}
+.sum-hint.ok{background:#EAF5EE;color:#176B45}
+.sum-hint.warn{background:#FBF3E2;color:#8A6420}
+.sum-hint.idle{background:#F7F5EE;color:var(--ink3)}
+.sum-hint b{font-variant-numeric:tabular-nums}
+.footer{flex:none;display:block}
+.footer:empty{display:none}
+.savebar{padding:10px 16px 16px;background:var(--bg);border-top:1px solid rgba(0,0,0,.04)}
+.form-top{display:flex;gap:10px}
+.form-top .f-input{flex:1}
+
+/* ---------- 日历 ---------- */
+.cal-head{display:flex;align-items:center;justify-content:center;gap:18px;padding:8px 0 14px}
+.cal-head .tt{font-size:17px;font-weight:700;color:var(--ink);min-width:118px;text-align:center;font-variant-numeric:tabular-nums}
+.icon-btn{
+  width:32px;height:32px;border-radius:10px;border:none;background:#fff;color:var(--ink2);
+  font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 1px 2px rgba(30,40,30,.05);
+}
+.cal-week{display:flex;padding:0 0 6px}
+.cal-week span{flex:1;text-align:center;font-size:11px;color:var(--ink3);font-weight:500}
+.cal-grid{display:flex;flex-wrap:wrap;background:#fff;border-radius:20px;padding:6px 6px 10px;box-shadow:0 1px 2px rgba(30,40,30,.045)}
+.cal-cell{
+  width:14.2857%;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;border-radius:12px;position:relative;
+}
+.cal-cell.empty{cursor:default}
+.cal-cell .dnum{font-size:14.5px;color:var(--ink);font-variant-numeric:tabular-nums;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+.cal-cell .damt{font-size:9.5px;margin-top:2px;font-variant-numeric:tabular-nums;font-weight:600}
+.cal-cell.today .dnum{background:var(--green);color:#fff;font-weight:700}
+.cal-cell.has:not(.today) .dnum{color:var(--deep);font-weight:600}
+.cal-cell:active:not(.empty){background:#F7F5EE}
+.cal-cell .dot{width:3.5px;height:3.5px;border-radius:50%;background:#C9C3B2;margin-top:4px}
+.cal-sum{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 0;font-size:12.5px;color:var(--ink2)}
+.cal-sum b{font-size:15px;font-variant-numeric:tabular-nums}
+
+/* ---------- 当日 / 场次详情 ---------- */
+.day-head{display:flex;align-items:flex-end;justify-content:space-between;padding:10px 2px 14px}
+.day-head .dd{font-size:21px;font-weight:700;color:var(--ink)}
+.day-head .dd small{font-size:12.5px;color:var(--ink2);font-weight:500;margin-left:6px}
+.day-head .dn{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.game-card{padding:15px 16px;margin-bottom:10px;cursor:pointer}
+.game-card:active{background:#FBFAF5}
+.gc-top{display:flex;justify-content:space-between;align-items:center}
+.gc-idx{font-size:12px;color:var(--ink2);background:#F5F2E9;border-radius:7px;padding:3px 8px;font-weight:600}
+.gc-amt{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.gc-sub{font-size:12px;color:var(--ink3);margin-top:9px}
+.gc-players{font-size:12.5px;color:var(--ink2);margin-top:6px}
+.detail-hero{
+  background:linear-gradient(158deg,#0A3E29,#0F6B47);color:#fff;border-radius:24px;
+  padding:24px 20px;margin-bottom:12px;position:relative;overflow:hidden;
+}
+.detail-hero .lb{font-size:12px;color:rgba(255,255,255,.7)}
+.detail-hero .amt{font-size:44px;font-weight:700;margin:6px 0 0;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.detail-hero .amt.pos{color:#7BE0B4}
+.detail-hero .amt.neg{color:#FFB3AC}
+.detail-hero .tag{
+  display:inline-block;margin-top:10px;font-size:11.5px;padding:4px 10px;border-radius:999px;
+  background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.2);
+}
+.info-list{padding:4px 16px}
+.info-row{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid #F4F1E9;font-size:13.5px}
+.info-row:last-child{border-bottom:none}
+.info-row .k{color:var(--ink2)}
+.info-row .v{color:var(--ink);font-weight:500;text-align:right;max-width:65%}
+.plist{padding:4px 16px}
+.pl-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #F4F1E9}
+.pl-row:last-child{border-bottom:none}
+.pl-row .av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex:none}
+.pl-row .nm{flex:1;font-size:14px;color:var(--ink)}
+.pl-row .am{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.detail-actions{display:flex;gap:10px;padding:18px 16px 30px}
+.detail-actions .btn{flex:1;height:46px;font-size:15px}
+.detail-actions .btn.danger{flex:.8}
+
+/* ---------- 报表 ---------- */
+.segmented{display:flex;background:#EAE6D9;border-radius:12px;padding:3px;margin:6px 0 14px}
+.segmented button{
+  flex:1;border:none;background:transparent;font:inherit;font-size:13.5px;color:var(--ink2);
+  padding:8px 0;border-radius:9px;cursor:pointer;font-weight:500;
+}
+.segmented button.on{background:#fff;color:var(--deep);font-weight:700;box-shadow:0 1px 3px rgba(30,40,30,.1)}
+.period-nav{display:flex;align-items:center;justify-content:space-between;padding:0 2px 16px}
+.period-nav .pl{font-size:13.5px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat{background:#fff;border-radius:16px;padding:14px 15px;box-shadow:0 1px 2px rgba(30,40,30,.045)}
+.stat .k{font-size:11.5px;color:var(--ink2);display:flex;align-items:center;gap:4px}
+.stat .v{font-size:22px;font-weight:700;color:var(--ink);margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.stat .v.pos{color:var(--win)}
+.stat .v.neg{color:var(--lose)}
+.stat .s{font-size:10.5px;color:var(--ink3);margin-top:2px}
+.wl-bar{display:flex;height:9px;border-radius:5px;overflow:hidden;background:#F0EDE3;margin:10px 0 8px}
+.wl-bar i{display:block;height:100%}
+.wl-legend{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.wl-legend span{display:flex;align-items:center;gap:4px}
+.wl-legend i{width:7px;height:7px;border-radius:2px;display:inline-block}
+.trend-wrap{padding:8px 14px 4px}
+.tcols{display:flex;align-items:stretch;height:100px;position:relative}
+.tcol{flex:1;position:relative}
+.tbar{position:absolute;left:50%;transform:translateX(-50%);width:66%;max-width:16px;border-radius:3px}
+.tbar.pos{bottom:50%;background:linear-gradient(180deg,#34A87E,#0E8A5F)}
+.tbar.neg{top:50%;background:linear-gradient(180deg,#D9695F,#C4453B)}
+.tbar.z{top:50%;height:2px;margin-top:-1px;background:#D8D3C4}
+.tlabel{position:absolute;bottom:-17px;left:0;right:0;text-align:center;font-size:9px;color:#A3ABA4;font-variant-numeric:tabular-nums}
+.zero-line{position:absolute;left:0;right:0;top:50%;border-top:1px dashed #E7E2D5}
+.trend-legend{text-align:center;font-size:10.5px;color:var(--ink3);padding:22px 0 12px}
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.mini{background:#fff;border-radius:16px;padding:13px 15px;box-shadow:0 1px 2px rgba(30,40,30,.045)}
+.mini .k{font-size:11px;color:var(--ink2)}
+.mini .v{font-size:19px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.del-tag{font-size:10px;color:#9AA39C;background:#F0EDE3;border-radius:5px;padding:2px 6px;margin-left:6px;font-weight:500;vertical-align:1px;line-height:1}
+.rank-list{padding:2px 16px}
+.rank-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #F4F1E9}
+.rank-row:last-child{border-bottom:none}
+.rank-no{width:18px;text-align:center;font-size:12px;font-weight:700;color:var(--ink3);font-variant-numeric:tabular-nums}
+.rank-no.top{color:var(--gold)}
+.rank-av{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+.rank-nm{flex:1;font-size:13.5px;color:var(--ink)}
+.rank-nm small{color:var(--ink3);font-size:11px;margin-left:5px}
+.rank-v{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.rank-v small{font-size:10.5px;color:var(--ink3);font-weight:400;margin-left:3px}
+
+/* ---------- 战绩 ---------- */
+.hero-sm{background:linear-gradient(158deg,#0A3E29,#0F6B47);color:#fff;border-radius:22px;padding:18px 18px;margin-bottom:12px;position:relative;overflow:hidden}
+.hero-sm .row1{display:flex;justify-content:space-between;align-items:flex-start}
+.hero-sm .k{font-size:11.5px;color:rgba(255,255,255,.7)}
+.hero-sm .v{font-size:26px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.hero-sm .v.pos{color:#7BE0B4}
+.hero-sm .v.neg{color:#FFB3AC}
+.hero-sm .divider{height:1px;background:rgba(255,255,255,.14);margin:14px 0}
+.hero-sm .two{display:flex;gap:18px}
+.hero-sm .two > div{flex:1}
+.hero-sm .two .k{font-size:11px;color:rgba(255,255,255,.66)}
+.hero-sm .two .v{font-size:18px;margin-top:3px}
+.friend-row{display:flex;align-items:center;gap:11px;padding:13px 16px;border-bottom:1px solid #F4F1E9;cursor:pointer}
+.friend-row:last-child{border-bottom:none}
+.friend-row:active{background:#FAF8F2}
+.friend-av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+.friend-nm{flex:1;min-width:0}
+.friend-nm b{font-size:14.5px;color:var(--ink);font-weight:600;display:block}
+.friend-nm small{font-size:11px;color:var(--ink3);display:block;margin-top:2px}
+.friend-amt{text-align:right;flex:none}
+.friend-amt .v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+.friend-amt .p{font-size:10.5px;color:var(--ink3);margin-top:2px}
+.friend-hero{background:linear-gradient(158deg,#0A3E29,#0F6B47);border-radius:22px;padding:20px;color:#fff;margin-bottom:12px;display:flex;align-items:center;gap:14px}
+.friend-hero .av{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2)}
+.friend-hero .nm{font-size:18px;font-weight:700}
+.friend-hero .sub{font-size:11.5px;color:rgba(255,255,255,.7);margin-top:3px}
+.metric3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+.metric3 .m{background:#fff;border-radius:14px;padding:12px 10px;text-align:center;box-shadow:0 1px 2px rgba(30,40,30,.045)}
+.metric3 .m .k{font-size:10.5px;color:var(--ink2)}
+.metric3 .m .v{font-size:16.5px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.metric3 .m .v.pos{color:var(--win)}
+.metric3 .m .v.neg{color:var(--lose)}
+
+/* ---------- 我的 ---------- */
+.me-hero{background:linear-gradient(158deg,#0A3E29,#0F6B47);border-radius:24px;padding:20px;color:#fff;margin-bottom:12px;position:relative;overflow:hidden}
+.me-hero::after{content:"";position:absolute;right:-30px;bottom:-50px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(201,162,39,.2),transparent 70%)}
+.me-top{display:flex;align-items:center;gap:13px;position:relative}
+.me-av{width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.24);display:flex;align-items:center;justify-content:center;font-size:27px;flex:none}
+.me-nm{font-size:18px;font-weight:700}
+.me-sub{font-size:11.5px;color:rgba(255,255,255,.66);margin-top:3px}
+.me-stats{display:flex;margin-top:18px;position:relative}
+.me-stats > div{flex:1;text-align:center}
+.me-stats .k{font-size:10.5px;color:rgba(255,255,255,.62)}
+.me-stats .v{font-size:19px;font-weight:700;margin-top:3px;font-variant-numeric:tabular-nums}
+.me-stats .v.pos{color:#7BE0B4}
+.me-stats .v.neg{color:#FFB3AC}
+.li-row{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #F4F1E9;cursor:pointer;font-size:14px;color:var(--ink)}
+.li-row:last-child{border-bottom:none}
+.li-row:active{background:#FAF8F2}
+.li-row .ico{width:30px;height:30px;border-radius:9px;background:#F5F2E9;display:flex;align-items:center;justify-content:center;font-size:15px}
+.li-row .grow{flex:1}
+.li-row .grow small{display:block;font-size:11px;color:var(--ink3);margin-top:2px}
+.li-row .chev{color:#C9CFC9;font-size:16px}
+.add-friend{display:flex;align-items:center;justify-content:center;gap:6px;padding:14px;color:var(--green);font-size:14px;font-weight:600;cursor:pointer;border-top:1px solid #F4F1E9}
+
+/* ---------- 弹层 ---------- */
+.sheet-mask{position:absolute;inset:0;background:rgba(14,22,17,.42);z-index:60;display:flex;align-items:flex-end}
+.sheet{
+  width:100%;background:#fff;border-radius:24px 24px 0 0;padding:20px 20px 26px;
+  max-height:86%;overflow-y:auto;
+}
+.sheet h3{margin:0 0 16px;font-size:17px;color:var(--ink)}
+.sheet .f-label{margin-top:14px}
+.emoji-pick{display:flex;gap:8px;flex-wrap:wrap}
+.emoji-pick button{
+  width:42px;height:42px;border-radius:13px;border:1.5px solid #F0EDE3;background:#F9F7F1;font-size:20px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+}
+.emoji-pick button.on{border-color:var(--green);background:#EAF5EE}
+.color-pick{display:flex;gap:9px;flex-wrap:wrap;margin-top:9px}
+.color-pick button{width:28px;height:28px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 0 0 1px #E7E2D5;cursor:pointer}
+.color-pick button.on{box-shadow:0 0 0 2.5px var(--green)}
+.sheet-actions{display:flex;gap:10px;margin-top:22px}
+.sheet-actions .btn{flex:1;height:46px;font-size:15px}
+.sheet-actions .btn.danger{flex:.7}
+
+/* ---------- toast ---------- */
+.toast{
+  position:absolute;left:50%;bottom:120px;transform:translateX(-50%) translateY(8px);
+  background:rgba(20,28,23,.92);color:#fff;font-size:13px;padding:10px 18px;border-radius:12px;
+  opacity:0;pointer-events:none;transition:.2s;z-index:80;max-width:80%;text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="stage">
+  <aside class="panel">
+    <h1>🀄 麻将账本<span class="dot"> · </span>原型 v1</h1>
+    <div class="sub">微信小程序 · 单人记账。手机屏内所有元素都可点，按底部 5 个 tab 走一遍即可。</div>
+
+    <div class="sec-t">页面速览</div>
+    <div class="jump" id="jump"></div>
+
+    <div class="sec-t">说明</div>
+    <ul class="notes">
+      <li>假数据：4 位麻友、19 场记录（跨本周 / 本月 / 今年）。</li>
+      <li>金额单位元，正赢负输；赢绿输红，平灰。</li>
+      <li>记一场是真实可保存的，存完首页 / 报表 / 战绩会一起变。</li>
+      <li>配色：墨绿 + 象牙白 + 少量金，压暗一点衬麻将桌。</li>
+    </ul>
+
+    <div class="sec-t">金额颜色</div>
+    <div class="legend">
+      <span><i class="sw" style="background:#0E8A5F"></i>赢</span>
+      <span><i class="sw" style="background:#C4453B"></i>输</span>
+      <span><i class="sw" style="background:#8A938C"></i>平</span>
+    </div>
+
+    <div class="sec-t">需要你拍板的点</div>
+    <ul class="notes">
+      <li>整体风格够不够「麻将味」，还是再克制些？</li>
+      <li>首页要不要放「本月」卡；还是只留本周？</li>
+      <li>报表日均 = 总输赢 ÷ 周期自然日数（周 7 天、月按当月天数、年 365/366），ok 吗？</li>
+      <li>麻友金额可选，不填就不参与四家合计校验。</li>
+    </ul>
+  </aside>
+
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="screen">
+        <div class="notch"></div>
+        <div class="statusbar" id="statusbar">
+          <span id="clock">9:41</span>
+          <span class="icons">
+            <span style="font-size:11px;letter-spacing:.5px">● ● ●</span>
+            <span style="font-size:11px">📶</span>
+            <span class="barpill"></span>
+          </span>
+        </div>
+        <div class="navbar" id="navbar">
+          <button class="navback" id="navback" data-action="back" style="visibility:hidden">‹</button>
+          <div class="ntitle" id="ntitle"></div>
+          <button class="navright" id="navright" style="display:none"></button>
+        </div>
+        <div class="content" id="content"></div>
+        <div class="footer" id="footer"></div>
+        <nav class="tabbar" id="tabbar"></nav>
+        <div class="homebar"></div>
+        <div id="sheet-root"></div>
+        <div class="toast" id="toast"></div>
+      </div>
+    </div>
+    <div class="phone-cap">点底部 tab 或左侧速览切换页面</div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   麻将账本 · 原型 v1（单文件，假数据，无网络依赖）
+   ========================================================= */
+
+/* ---------- 小工具 ---------- */
+const pad = n => String(n).padStart(2, '0');
+const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const parseD = s => { const p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const mondayOf = d => { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); x.setHours(0,0,0,0); return x; };
+const WD = ['日', '一', '二', '三', '四', '五', '六'];
+const md = s => { const d = parseD(s); return (d.getMonth() + 1) + '月' + d.getDate() + '日'; };
+const mdw = s => { const d = parseD(s); return md(s) + ' 周' + WD[d.getDay()]; };
+const moneyStr = n => Math.abs(n).toFixed(2);
+const pct = x => Math.round(x * 100) + '%';
+const decCount = s => { const i = String(s).indexOf('.'); return i < 0 ? 0 : String(s).length - i - 1; };
+const charLen = s => [...String(s)].length;
+const signed = n => (n > 0 ? '+' : n < 0 ? '-' : '') + moneyStr(n);
+const tone = n => (n > 0 ? 'pos' : n < 0 ? 'neg' : 'zero');
+const amt = (n, cls) => `<b class="amount ${tone(n)} ${cls || ''}">${signed(n)}</b>`;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- 假数据 ---------- */
+const TODAY = new Date();
+const TODAY_S = dstr(TODAY);
+
+const FRIEND_COLORS = ['#E8A33D', '#D96A7A', '#5B8DEF', '#4CAF50', '#9B6BD6', '#3FA9A0', '#C4762A', '#6B7A8F'];
+const FRIEND_EMOJI = ['🐯', '🌸', '🎩', '🐱', '🐼', '🦊', '🐰', '🐸'];
+
+let fidSeq = 0;
+const FRIENDS = [
+  { id: 'f1', name: '老王', avatar: '🐯', color: '#E8A33D', remark: '楼下茶馆常客' },
+  { id: 'f2', name: '阿芳', avatar: '🌸', color: '#D96A7A', remark: '' },
+  { id: 'f3', name: '大刘', avatar: '🎩', color: '#5B8DEF', remark: '话少牌狠' },
+  { id: 'f4', name: '小陈', avatar: '🐱', color: '#4CAF50', remark: '新手，爱碰' }
+].map(f => (fidSeq = Math.max(fidSeq, +f.id.slice(1)), f.deleted = false, f));
+
+let gidSeq = 0;
+function mkGame(off, time, players, my, loc, remark) {
+  const d = addDays(TODAY, -off);
+  return {
+    id: 'g' + (++gidSeq), date: dstr(d), time, location: loc || '',
+    my, remark: remark || '', players: players.map(p => ({ friendId: p[0], amount: p[1] }))
+  };
+}
+
+const GAMES = [
+  mkGame(0,  '20:10', [['f1', -120], ['f3', -60], ['f4', -80]], 260, '老地方茶馆', '手气不错，连庄两把'),
+  mkGame(0,  '14:00', [['f2', null], ['f3', null]], -150, '公司楼下', ''),
+  mkGame(1,  '19:30', [['f1', -100], ['f2', -80]], 180, '老地方茶馆', ''),
+  mkGame(4,  '21:00', [['f1', 90], ['f4', 130]], -220, '大刘家', '打到最后犯困'),
+  mkGame(6,  '20:00', [['f2', null]], 60, '老地方茶馆', ''),
+  mkGame(9,  '15:00', [['f3', null], ['f4', null]], -80, '茶楼', ''),
+  mkGame(12, '19:00', [['f1', -150], ['f2', -90], ['f3', -100]], 340, '老地方茶馆', ''),
+  mkGame(15, '20:30', [['f1', null]], -120, '老地方茶馆', ''),
+  mkGame(20, '20:00', [['f1', -40], ['f4', -50]], 90, '老地方茶馆', ''),
+  mkGame(27, '19:00', [['f2', -120], ['f3', -80], ['f4', -60]], -260, '大刘家', ''),
+  mkGame(33, '20:00', [['f1', null]], 150, '老地方茶馆', ''),
+  mkGame(42, '19:30', [['f1', -50], ['f2', -50]], -100, '老地方茶馆', ''),
+  mkGame(58, '14:00', [['f3', null]], 200, '茶楼', ''),
+  mkGame(97, '20:00', [['f1', -100], ['f2', -100], ['f4', -100]], -300, '老地方茶馆', ''),
+  mkGame(135,'19:00', [['f1', null]], 120, '老地方茶馆', ''),
+  mkGame(179,'20:00', [['f2', null]], 80, '老地方茶馆', ''),
+  mkGame(209,'19:30', [['f1', -70], ['f3', -70]], -140, '老地方茶馆', ''),
+  mkGame(249,'20:00', [['f2', null]], 50, '茶楼', ''),
+  mkGame(279,'19:00', [['f1', null], ['f4', null]], 30, '老地方茶馆', '')
+];
+
+/* ---------- 状态 ---------- */
+const state = {
+  today: TODAY_S,
+  friends: FRIENDS.slice(),
+  games: GAMES.slice(),
+  stack: [{ name: 'home', params: {} }],
+  tab: 'home',
+  report: { period: 'week', anchor: TODAY_S },
+  statsTab: 'me',
+  calMonth: TODAY_S.slice(0, 7),
+  selDate: TODAY_S,
+  form: null,
+  sheet: null,
+  toastTimer: null
+};
+
+/* ---------- 计算 ---------- */
+const sortGamesDesc = a => a.slice().sort((x, y) => (y.date + y.time).localeCompare(x.date + x.time));
+const friendById = id => state.friends.find(f => f.id === id) || { id, name: '已删除', avatar: '❓', color: '#B6BDB6', remark: '' };
+
+function dateNet(s) {
+  return state.games.filter(g => g.date === s).reduce((a, g) => a + g.my, 0);
+}
+function gamesOn(s) { return sortGamesDesc(state.games.filter(g => g.date === s)); }
+
+function rangeOf(period, anchor) {
+  const d = parseD(anchor);
+  if (period === 'week') {
+    const from = mondayOf(d);
+    return { from: dstr(from), to: dstr(addDays(from, 6)), days: 7 };
+  }
+  if (period === 'month') {
+    const from = new Date(d.getFullYear(), d.getMonth(), 1);
+    const to = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+    return { from: dstr(from), to: dstr(to), days: to.getDate() };
+  }
+  const from = new Date(d.getFullYear(), 0, 1);
+  const to = new Date(d.getFullYear(), 11, 31);
+  const leap = (d.getFullYear() % 4 === 0 && d.getFullYear() % 100 !== 0) || d.getFullYear() % 400 === 0;
+  return { from: dstr(from), to: dstr(to), days: leap ? 366 : 365 };
+}
+function inRange(g, r) { return g.date >= r.from && g.date <= r.to; }
+
+function statOf(list) {
+  let net = 0, win = 0, lose = 0, draw = 0, maxWin = 0, maxLose = 0;
+  list.forEach(g => {
+    net += g.my;
+    if (g.my > 0) { win++; maxWin = Math.max(maxWin, g.my); }
+    else if (g.my < 0) { lose++; maxLose = Math.max(maxLose, -g.my); }
+    else draw++;
+  });
+  const count = list.length;
+  return { count, net, win, lose, draw, winRate: count ? win / count : 0, maxWin, maxLose };
+}
+
+function reportOf(period, anchor) {
+  const r = rangeOf(period, anchor);
+  const list = state.games.filter(g => inRange(g, r));
+  const s = statOf(list);
+  s.dailyAvg = Math.round((s.net / r.days) * 100) / 100;
+  s.range = r;
+
+  // 趋势
+  const trend = [];
+  if (period === 'week') {
+    const mon = parseD(r.from);
+    for (let i = 0; i < 7; i++) {
+      const ds = dstr(addDays(mon, i));
+      trend.push({ label: WD[(i + 1) % 7], net: dateNet(ds), count: gamesOn(ds).length });
+    }
+  } else if (period === 'month') {
+    const n = r.days;
+    const last = n;
+    for (let i = 1; i <= n; i++) {
+      const ds = dstr(new Date(parseD(r.from).getFullYear(), parseD(r.from).getMonth(), i));
+      const lbl = (i === 1 || i === 5 || i === 10 || i === 15 || i === 20 || i === 25 || i === last) ? String(i) : '';
+      trend.push({ label: lbl, net: dateNet(ds), count: 0 });
+    }
+  } else {
+    const y = parseD(r.from).getFullYear();
+    for (let m = 0; m < 12; m++) {
+      const f = dstr(new Date(y, m, 1)), t = dstr(new Date(y, m + 1, 0));
+      const net = state.games.filter(g => g.date >= f && g.date <= t).reduce((a, g) => a + g.my, 0);
+      trend.push({ label: (m + 1) + '月', net });
+    }
+  }
+  s.trend = trend;
+
+  // 麻友排行
+  const map = {};
+  list.forEach(g => g.players.forEach(p => {
+    if (!map[p.friendId]) map[p.friendId] = { friendId: p.friendId, count: 0, myNet: 0, friendNet: 0, hasAmt: false };
+    map[p.friendId].count++;
+    map[p.friendId].myNet += g.my;
+    if (p.amount != null) { map[p.friendId].friendNet += p.amount; map[p.friendId].hasAmt = true; }
+  }));
+  s.friends = Object.values(map).sort((a, b) => b.count - a.count);
+  return s;
+}
+
+function statsMe() {
+  const list = sortGamesDesc(state.games).reverse(); // 升序
+  let win = 0, lose = 0, draw = 0, net = 0, ws = 0, ls = 0, cw = 0, cl = 0;
+  const byMonth = {};
+  list.forEach(g => {
+    net += g.my;
+    if (g.my > 0) { win++; ws = Math.max(ws, ++cw); cl = 0; }
+    else if (g.my < 0) { lose++; ls = Math.max(ls, ++cl); cw = 0; }
+    else { draw++; cw = 0; cl = 0; }
+    const k = g.date.slice(0, 7);
+    byMonth[k] = (byMonth[k] || 0) + g.my;
+  });
+  const months = Object.entries(byMonth).sort((a, b) => b[1] - a[1]);
+  const count = list.length;
+  return {
+    count, net, win, lose, draw,
+    winRate: count ? win / count : 0,
+    longestWinStreak: ws, longestLoseStreak: ls,
+    bestMonth: months[0] || null, worstMonth: months[months.length - 1] || null
+  };
+}
+
+function monthTrend(n) {
+  const base = parseD(TODAY_S);
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const d = new Date(base.getFullYear(), base.getMonth() - i, 1);
+    const f = dstr(d), t = dstr(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+    const net = state.games.filter(g => g.date >= f && g.date <= t).reduce((a, g) => a + g.my, 0);
+    out.push({ label: (d.getMonth() + 1) + '月', net });
+  }
+  return out;
+}
+
+function friendStats() {
+  return state.friends.map(f => {
+    const list = state.games.filter(g => g.players.some(p => p.friendId === f.id));
+    const s = statOf(list);
+    let friendNet = 0, hasAmt = false;
+    list.forEach(g => g.players.forEach(p => { if (p.friendId === f.id && p.amount != null) { friendNet += p.amount; hasAmt = true; } }));
+    return { friend: f, deleted: !!f.deleted, count: s.count, myNet: s.net, myWinRate: s.winRate, friendNet, hasAmt, games: sortGamesDesc(list) };
+  });
+}
+
+/* ---------- 组件 ---------- */
+function avHTML(f, size) {
+  return `<span class="friend-av" style="width:${size}px;height:${size}px;font-size:${Math.round(size * .5)}px;background:${f.color}22;color:${f.color}">${esc(f.avatar)}</span>`;
+}
+function playersLine(g) { return g.players.map(p => friendById(p.friendId).name).join('、'); }
+function gameRowHTML(g) {
+  const d = parseD(g.date);
+  const today = g.date === TODAY_S;
+  const label = today ? '今天' : (d.getMonth() + 1) + '月';
+  return `<div class="g-row" data-action="game" data-id="${g.id}">
+    <div class="g-date"><b>${d.getDate()}</b><span>${label}</span></div>
+    <div class="g-main">
+      <div class="g-title">和 ${esc(playersLine(g))}</div>
+      <div class="g-sub">${today ? '今天' : md(g.date)} ${g.time}${g.location ? ' · ' + esc(g.location) : ''}</div>
+    </div>
+    ${amt(g.my, 'g-amount')}
+  </div>`;
+}
+function trendHTML(trend) {
+  const maxAbs = Math.max(1, ...trend.map(t => Math.abs(t.net)));
+  const cols = trend.map(t => {
+    let bar;
+    if (t.net === 0) bar = '<div class="tbar z"></div>';
+    else {
+      const h = Math.max(3, Math.round((Math.abs(t.net) / maxAbs) * 46));
+      bar = `<div class="tbar ${t.net > 0 ? 'pos' : 'neg'}" style="height:${h}px"></div>`;
+    }
+    return `<div class="tcol">${bar}<span class="tlabel">${t.label || ''}</span></div>`;
+  }).join('');
+  return `<div class="trend-wrap"><div class="tcols"><div class="zero-line"></div>${cols}</div>
+    <div class="trend-legend">绿条赢 / 红条输，高度为当期最大值比例</div></div>`;
+}
+
+/* ---------- 页面 ---------- */
+const PAGES = {};
+
+PAGES.home = () => {
+  const wr = rangeOf('week', TODAY_S), mr = rangeOf('month', TODAY_S);
+  const wl = state.games.filter(g => inRange(g, wr)), ml = state.games.filter(g => inRange(g, mr));
+  const ws = statOf(wl), ms = statOf(ml);
+  const recent = sortGamesDesc(state.games).slice(0, 5);
+  return {
+    nav: false, bottom: true, dark: true,
+    html: `
+    <div class="hero">
+      <div class="greet">${new Date().getHours() < 12 ? '早上好' : new Date().getHours() < 18 ? '下午好' : '晚上好'}，阿杰</div>
+      <div class="dateline"><span>${mdw(TODAY_S)}</span><span class="tag">本周已记 ${ws.count} 场</span></div>
+      <div class="netcards">
+        <div class="netcard">
+          <div class="lb">本周净输赢</div>
+          <div class="val ${tone(ws.net)}">${signed(ws.net)}</div>
+          <div class="sub">${ws.count} 场 · 胜率 ${pct(ws.winRate)}</div>
+        </div>
+        <div class="netcard small">
+          <div class="lb">本月净输赢</div>
+          <div class="val ${tone(ms.net)}">${signed(ms.net)}</div>
+          <div class="sub">${ms.count} 场</div>
+        </div>
+      </div>
+    </div>
+    <button class="btn-record" data-action="record"><span class="plus">+</span>记一场</button>
+    <div class="pad">
+      <div class="sec-head"><span class="t">最近记录</span><span class="link" data-action="tab" data-tab="calendar">查看日历 ›</span></div>
+      <div class="card" style="overflow:hidden;margin-bottom:10px">
+        ${recent.map(gameRowHTML).join('')}
+        ${recent.length ? '' : '<div class="empty">还没有记录，点上面按钮记第一场</div>'}
+      </div>
+      <div style="height:10px"></div>
+    </div>`
+  };
+};
+
+PAGES.record = (p) => {
+  const f = state.form;
+  const editing = !!p.editId;
+  const picked = Object.keys(f.players);
+  const sum = (parseFloat(f.myAmount) || 0) + picked.reduce((a, id) => a + (parseFloat(f.players[id]) || 0), 0);
+  const allFilled = picked.length > 0 && picked.every(id => f.players[id] !== '' && f.players[id] != null) && f.myAmount !== '';
+  let hint;
+  if (!picked.length) hint = `<div class="sum-hint idle">先选 1~3 位麻友，填完四家金额可以自动核对合计是否为 0。</div>`;
+  else if (!allFilled) hint = `<div class="sum-hint idle">已选 ${picked.length} 位麻友。麻友金额可不填（不填就不参与校验）。</div>`;
+  else if (sum === 0) hint = `<div class="sum-hint ok">✓ 四家合计 <b>0</b> 元，账对上了。</div>`;
+  else hint = `<div class="sum-hint warn">⚠ 四家合计 <b>${signed(sum)}</b> 元，应为 0（仅提示，不拦截保存）。</div>`;
+
+  // 新建场次不显示已删麻友；编辑历史场次保留原本已删的
+  const chipFriends = state.friends.filter(fr => !fr.deleted || picked.includes(fr.id));
+  const chips = chipFriends.map(fr => {
+    const on = picked.includes(fr.id);
+    return `<div class="chip ${on ? 'on' : ''}" data-action="toggle-friend" data-id="${fr.id}">
+      <span class="av" style="background:${fr.color}22;color:${fr.color}">${esc(fr.avatar)}</span>
+      ${esc(fr.name)}${fr.deleted ? '<span style="font-size:10px;color:var(--ink3);margin-left:2px">已删</span>' : ''}${on ? '<span class="tick">✓</span>' : ''}
+    </div>`;
+  }).join('');
+
+  const pRows = picked.map(id => {
+    const fr = friendById(id);
+    return `<div class="player-row">
+      <span class="av" style="background:${fr.color}22;color:${fr.color}">${esc(fr.avatar)}</span>
+      <span class="nm">${esc(fr.name)}</span>
+      <input type="text" inputmode="decimal" placeholder="不填" value="${esc(f.players[id] || '')}"
+        data-field="pamount" data-id="${id}"><span class="unit">元</span>
+    </div>`;
+  }).join('');
+
+  return {
+    title: editing ? '编辑场次' : '记一场',
+    back: true, bottom: false,
+    html: `
+    <div class="form-pad">
+      <div class="f-card">
+        <div class="f-row">
+          <div style="flex:1"><div class="f-label">日期</div><input class="f-input" type="date" value="${f.date}" data-field="date"></div>
+          <div style="flex:1"><div class="f-label">时间</div><input class="f-input" type="time" value="${f.time}" data-field="time"></div>
+        </div>
+        <div class="f-label" style="margin-top:14px">地点 <span class="opt">可选</span></div>
+        <input class="f-input" type="text" maxlength="200" placeholder="比如 老地方茶馆" value="${esc(f.location)}" data-field="location">
+      </div>
+
+      <div class="f-card">
+        <div class="f-label">我的输赢 <span class="opt">正数赢，负数输，必填</span></div>
+        <div class="amount-big">
+          <span class="cur">¥</span>
+          <input type="text" inputmode="decimal" placeholder="0" value="${esc(f.myAmount)}" data-field="myAmount">
+        </div>
+        <div class="quick">
+          <button data-action="quick" data-v="10">+10</button>
+          <button data-action="quick" data-v="50">+50</button>
+          <button data-action="quick" data-v="100">+100</button>
+          <button data-action="quick" data-v="-50">-50</button>
+          <button data-action="quick" data-v="-100">-100</button>
+          <button data-action="quick" data-v="0">清零</button>
+        </div>
+      </div>
+
+      <div class="f-card">
+        <div class="f-label">参与麻友 <span class="opt">1~3 位</span></div>
+        <div class="chips">${chips}<div class="chip add" data-action="add-friend">+ 新增麻友</div></div>
+        ${picked.length ? `<div style="margin-top:14px;border-top:1px solid #F4F1E9;padding-top:4px">${pRows}</div>` : ''}
+        ${hint}
+      </div>
+
+      <div class="f-card">
+        <div class="f-label">备注 <span class="opt">可选</span></div>
+        <input class="f-input" type="text" maxlength="200" placeholder="记点什么，比如 连庄两把" value="${esc(f.remark)}" data-field="remark">
+      </div>
+      <div style="height:4px"></div>
+    </div>`,
+    footer: `<div class="savebar">
+      <button class="btn" data-action="save">${editing ? '保存修改' : '保存这一场'}</button>
+      ${editing ? '<div style="height:10px"></div><button class="btn ghost" style="color:var(--lose);border-color:#F0D9D6" data-action="del-game" data-id="' + p.editId + '">删除这一场</button>' : ''}
+    </div>`
+  };
+};
+
+PAGES.calendar = () => {
+  const [y, m] = state.calMonth.split('-').map(Number);
+  const first = new Date(y, m - 1, 1);
+  const days = new Date(y, m, 0).getDate();
+  const offset = (first.getDay() + 6) % 7;
+  let cells = '';
+  for (let i = 0; i < offset; i++) cells += '<div class="cal-cell empty"></div>';
+  for (let d = 1; d <= days; d++) {
+    const ds = y + '-' + pad(m) + '-' + pad(d);
+    const net = dateNet(ds);
+    const has = state.games.some(g => g.date === ds);
+    const isToday = ds === TODAY_S;
+    cells += `<div class="cal-cell ${has ? 'has' : ''} ${isToday ? 'today' : ''}" data-action="day" data-id="${ds}">
+      <span class="dnum">${d}</span>
+      ${has ? `<span class="damt ${tone(net)}">${signed(net)}</span>` : ''}
+    </div>`;
+  }
+  const monthGames = state.games.filter(g => g.date.startsWith(state.calMonth));
+  const mnet = monthGames.reduce((a, g) => a + g.my, 0);
+  return {
+    title: '日历',
+    bottom: true,
+    html: `
+    <div class="pad">
+      <div class="cal-head">
+        <button class="icon-btn" data-action="cal-prev">‹</button>
+        <div class="tt">${y}年${m}月</div>
+        <button class="icon-btn" data-action="cal-next">›</button>
+      </div>
+      <div class="cal-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+      <div class="cal-grid">${cells}</div>
+      <div class="cal-sum"><span>本月合计 · ${monthGames.length} 场</span>${amt(mnet)}</div>
+      <div class="empty" style="padding-top:34px"><span class="big">👆</span>点任意日期看当天场次</div>
+    </div>`
+  };
+};
+
+PAGES.day = (p) => {
+  const ds = p.date;
+  const list = gamesOn(ds);
+  const net = list.reduce((a, g) => a + g.my, 0);
+  const cards = list.map((g, i) => `
+    <div class="card game-card" data-action="game" data-id="${g.id}">
+      <div class="gc-top">
+        <span class="gc-idx">第 ${list.length - i} 场</span>
+        ${amt(g.my, 'gc-amt')}
+      </div>
+      <div class="gc-sub">${g.time}${g.location ? ' · ' + esc(g.location) : ''}</div>
+      <div class="gc-players">${g.players.map(pl => esc(friendById(pl.friendId).avatar) + ' ' + esc(friendById(pl.friendId).name)).join(' · ')}</div>
+    </div>`).join('');
+  return {
+    title: '当日详情',
+    back: true, bottom: false,
+    html: `
+    <div class="pad">
+      <div class="day-head">
+        <div class="dd">${md(ds)}<small>周${WD[parseD(ds).getDay()]}</small></div>
+        <div class="dn ${tone(net)}">${signed(net)}</div>
+      </div>
+      ${list.length ? cards : `<div class="empty"><span class="big">🎐</span>这天没有记录<br><br><button class="btn" style="width:180px;margin:0 auto" data-action="record-day" data-id="${ds}">记一场</button></div>`}
+      ${list.length ? `<button class="btn ghost" data-action="record-day" data-id="${ds}" style="margin-top:6px">+ 这天再记一场</button>` : ''}
+      <div style="height:16px"></div>
+    </div>`
+  };
+};
+
+PAGES.game = (p) => {
+  const g = state.games.find(x => x.id === p.id);
+  if (!g) return PAGES.home();
+  const s = statOf([g]);
+  const sum = g.my + g.players.reduce((a, pl) => a + (pl.amount || 0), 0);
+  const allFilled = g.players.length > 0 && g.players.every(pl => pl.amount != null);
+  return {
+    title: '场次详情',
+    back: true, bottom: false,
+    html: `
+    <div class="pad">
+      <div class="detail-hero">
+        <div class="lb">这一场我的输赢</div>
+        <div class="amt ${tone(g.my)}">${signed(g.my)}<span style="font-size:16px;font-weight:500;color:rgba(255,255,255,.6);margin-left:4px">元</span></div>
+        <div class="tag">${g.my > 0 ? '胜' : g.my < 0 ? '负' : '平'} · ${mdw(g.date)} ${g.time}</div>
+      </div>
+      <div class="card info-list" style="margin-bottom:12px">
+        <div class="info-row"><span class="k">时间</span><span class="v">${mdw(g.date)} ${g.time}</span></div>
+        <div class="info-row"><span class="k">地点</span><span class="v">${g.location ? esc(g.location) : '—'}</span></div>
+        <div class="info-row"><span class="k">备注</span><span class="v">${g.remark ? esc(g.remark) : '—'}</span></div>
+      </div>
+      <div class="card">
+        <div class="plist">
+          ${g.players.map(pl => {
+            const fr = friendById(pl.friendId);
+            return `<div class="pl-row">
+              <span class="av" style="background:${fr.color}22;color:${fr.color}">${esc(fr.avatar)}</span>
+              <span class="nm">${esc(fr.name)}${fr.deleted ? '<span class="del-tag">已删</span>' : ''}</span>
+              ${pl.amount == null ? '<span style="font-size:12px;color:var(--ink3)">未记</span>' : `<span class="am ${tone(pl.amount)}">${signed(pl.amount)}</span>`}
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+      <div style="margin-top:12px" class="${allFilled ? '' : ''}">
+        ${allFilled && sum === 0 ? '<div class="sum-hint ok">✓ 四家合计 0 元，账对上了</div>' : ''}
+        ${allFilled && sum !== 0 ? `<div class="sum-hint warn">⚠ 四家合计 ${signed(sum)} 元，应为 0</div>` : ''}
+        ${!allFilled ? '<div class="sum-hint idle">麻友金额没记全，不参与合计校验</div>' : ''}
+      </div>
+      <div class="detail-actions">
+        <button class="btn" data-action="edit-game" data-id="${g.id}">编辑</button>
+        <button class="btn danger" data-action="del-game" data-id="${g.id}">删除</button>
+      </div>
+    </div>`
+  };
+};
+
+PAGES.report = () => {
+  const rp = state.report;
+  const s = reportOf(rp.period, rp.anchor);
+  const r = s.range;
+  const periodLabel = rp.period === 'week'
+    ? `${md(r.from)} - ${md(r.to)}`
+    : rp.period === 'month'
+      ? parseD(r.from).getFullYear() + '年' + (parseD(r.from).getMonth() + 1) + '月'
+      : parseD(r.from).getFullYear() + '年';
+
+  const rankCount = s.friends.slice().sort((a, b) => b.count - a.count || b.myNet - a.myNet);
+  const rankWin = s.friends.slice().sort((a, b) => b.myNet - a.myNet).filter(x => x.myNet > 0);
+
+  const rankRow = (x, i, mode) => {
+    const fr = friendById(x.friendId);
+    const v = mode === 'count'
+      ? `<b class="rank-v" style="color:var(--ink)">${x.count}<small>次</small></b>`
+      : amt(x.myNet, 'rank-v');
+    return `<div class="rank-row">
+      <span class="rank-no ${i === 0 ? 'top' : ''}">${i + 1}</span>
+      ${avHTML(fr, 28)}
+      <span class="rank-nm">${esc(fr.name)}${mode === 'count' ? `<small>我的净 ${signed(x.myNet)}</small>` : ''}</span>
+      ${v}
+    </div>`;
+  };
+
+  return {
+    title: '报表',
+    bottom: true,
+    html: `
+    <div class="pad">
+      <div class="segmented">
+        <button class="${rp.period === 'week' ? 'on' : ''}" data-action="rep-period" data-v="week">周报</button>
+        <button class="${rp.period === 'month' ? 'on' : ''}" data-action="rep-period" data-v="month">月报</button>
+        <button class="${rp.period === 'year' ? 'on' : ''}" data-action="rep-period" data-v="year">年报</button>
+      </div>
+      <div class="period-nav">
+        <button class="icon-btn" data-action="rep-prev">‹</button>
+        <span class="pl">${periodLabel}</span>
+        <button class="icon-btn" data-action="rep-next">›</button>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat"><div class="k">总输赢</div><div class="v ${tone(s.net)}">${signed(s.net)}</div><div class="s">${s.count} 场</div></div>
+        <div class="stat"><div class="k">胜率</div><div class="v">${pct(s.winRate)}</div><div class="s">${s.win} 胜 ${s.lose} 负 ${s.draw} 平</div></div>
+        <div class="stat"><div class="k">单场最大赢</div><div class="v pos">${s.maxWin ? '+' + moneyStr(s.maxWin) : '—'}</div><div class="s">单场最大输 ${s.maxLose ? '-' + moneyStr(s.maxLose) : '—'}</div></div>
+        <div class="stat"><div class="k">日均</div><div class="v ${tone(s.dailyAvg)}">${signed(s.dailyAvg)}</div><div class="s">按自然日 ${r.days} 天</div></div>
+      </div>
+
+      <div class="card" style="padding:15px 16px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--ink2)"><span>胜负分布</span><span>${s.count} 场</span></div>
+        <div class="wl-bar">
+          <i style="width:${s.count ? (s.win / s.count * 100) : 0}%;background:#0E8A5F"></i>
+          <i style="width:${s.count ? (s.draw / s.count * 100) : 0}%;background:#C9C3B2"></i>
+          <i style="width:${s.count ? (s.lose / s.count * 100) : 0}%;background:#C4453B"></i>
+        </div>
+        <div class="wl-legend">
+          <span><i style="background:#0E8A5F"></i>${s.win} 胜</span>
+          <span><i style="background:#C9C3B2"></i>${s.draw} 平</span>
+          <span><i style="background:#C4453B"></i>${s.lose} 负</span>
+        </div>
+      </div>
+
+      <div class="card" style="padding:15px 16px 6px;margin-bottom:12px">
+        <div style="font-size:12px;color:var(--ink2);margin-bottom:10px">${rp.period === 'week' ? '每日净输赢' : rp.period === 'month' ? '每日净输赢' : '每月净输赢'}</div>
+        ${trendHTML(s.trend)}
+      </div>
+
+      <div class="sec-head"><span class="t">麻友排行</span><span class="link">按同场次数</span></div>
+      <div class="card" style="margin-bottom:12px"><div class="rank-list">${rankCount.length ? rankCount.map((x, i) => rankRow(x, i, 'count')).join('') : '<div class="empty">本期没有记录</div>'}</div></div>
+
+      <div class="sec-head"><span class="t">对谁赢得最多</span><span class="link">按我的净赢</span></div>
+      <div class="card" style="margin-bottom:12px"><div class="rank-list">${rankWin.length ? rankWin.map((x, i) => rankRow(x, i, 'win')).join('') : '<div class="empty">本期还没赢过</div>'}</div></div>
+      <div style="height:8px"></div>
+    </div>`
+  };
+};
+
+PAGES.stats = () => {
+  const me = statsMe();
+  const tab = state.statsTab;
+  const fs = friendStats();
+
+  if (tab === 'me') {
+    return {
+      title: '战绩',
+      bottom: true,
+      html: `
+      <div class="pad">
+        <div class="segmented">
+          <button class="on" data-action="stats-tab" data-v="me">我的</button>
+          <button data-action="stats-tab" data-v="friends">麻友</button>
+        </div>
+        <div class="hero-sm">
+          <div class="row1">
+            <div><div class="k">累计总输赢</div><div class="v ${tone(me.net)}">${signed(me.net)}</div></div>
+            <div style="text-align:right"><div class="k">累计场次</div><div class="v">${me.count}</div></div>
+          </div>
+          <div class="divider"></div>
+          <div class="two">
+            <div><div class="k">胜率</div><div class="v">${pct(me.winRate)}</div></div>
+            <div><div class="k">胜 / 负 / 平</div><div class="v" style="font-size:15px">${me.win} / ${me.lose} / ${me.draw}</div></div>
+          </div>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><div class="k">🔥 最长连胜</div><div class="v">${me.longestWinStreak} 场</div></div>
+          <div class="stat"><div class="k">💧 最长连败</div><div class="v">${me.longestLoseStreak} 场</div></div>
+          <div class="stat"><div class="k">最佳月份</div><div class="v ${me.bestMonth && tone(me.bestMonth[1])}">${me.bestMonth ? signed(me.bestMonth[1]) : '—'}</div><div class="s">${me.bestMonth ? me.bestMonth[0].replace('-', '年') + '月' : ''}</div></div>
+          <div class="stat"><div class="k">最差月份</div><div class="v ${me.worstMonth && tone(me.worstMonth[1])}">${me.worstMonth ? signed(me.worstMonth[1]) : '—'}</div><div class="s">${me.worstMonth ? me.worstMonth[0].replace('-', '年') + '月' : ''}</div></div>
+        </div>
+        <div class="card" style="padding:15px 16px 6px;margin-bottom:10px">
+          <div style="font-size:12px;color:var(--ink2);margin-bottom:10px">近 6 个月净输赢</div>
+          ${trendHTML(monthTrend(6))}
+        </div>
+        <div style="height:8px"></div>
+      </div>`
+    };
+  }
+
+  return {
+    title: '战绩',
+    bottom: true,
+    html: `
+    <div class="pad">
+      <div class="segmented">
+        <button data-action="stats-tab" data-v="me">我的</button>
+        <button class="on" data-action="stats-tab" data-v="friends">麻友</button>
+      </div>
+      <div class="card" style="overflow:hidden">
+        ${fs.length ? fs.map(x => `
+          <div class="friend-row" data-action="friend" data-id="${x.friend.id}">
+            ${avHTML(x.friend, 38)}
+            <div class="friend-nm"><b>${esc(x.friend.name)}${x.deleted ? '<span class="del-tag">已删</span>' : ''}</b><small>同场 ${x.count} 次 · 胜率 ${pct(x.myWinRate)}</small></div>
+            <div class="friend-amt">
+              <div class="v ${tone(x.myNet)}">${signed(x.myNet)}</div>
+              <div class="p">${x.hasAmt ? '麻友 ' + signed(x.friendNet) : '我的净输赢'}</div>
+            </div>
+          </div>`).join('') : '<div class="empty">还没有麻友，去「我的」添加</div>'}
+      </div>
+      <div class="empty" style="padding-top:28px"><span class="big">👥</span>点麻友看和他的全部战绩</div>
+      <div style="height:8px"></div>
+    </div>`
+  };
+};
+
+PAGES.friend = (p) => {
+  const x = friendStats().find(y => y.friend.id === p.id);
+  if (!x) return PAGES.stats();
+  return {
+    title: '麻友战绩',
+    back: true, bottom: false,
+    html: `
+    <div class="pad">
+      <div class="friend-hero">
+        <div class="av">${esc(x.friend.avatar)}</div>
+        <div><div class="nm">${esc(x.friend.name)}${x.deleted ? '<span class="del-tag">已删</span>' : ''}</div><div class="sub">同场 ${x.count} 次 · 胜率 ${pct(x.myWinRate)}</div></div>
+      </div>
+      <div class="metric3">
+        <div class="m"><div class="k">我的输赢</div><div class="v ${tone(x.myNet)}">${signed(x.myNet)}</div></div>
+        <div class="m"><div class="k">我的胜率</div><div class="v">${pct(x.myWinRate)}</div></div>
+        <div class="m"><div class="k">麻友输赢</div><div class="v ${x.hasAmt ? tone(x.friendNet) : ''}">${x.hasAmt ? signed(x.friendNet) : '未记'}</div></div>
+      </div>
+      <div class="sec-head"><span class="t">同场记录</span><span class="link">${x.count} 场</span></div>
+      <div class="card" style="overflow:hidden;margin-bottom:12px">
+        ${x.games.map(gameRowHTML).join('')}
+      </div>
+      <div style="height:8px"></div>
+    </div>`
+  };
+};
+
+PAGES.mine = () => {
+  const me = statsMe();
+  return {
+    title: '我的',
+    bottom: true,
+    html: `
+    <div class="pad">
+      <div class="me-hero">
+        <div class="me-top">
+          <div class="me-av">🀄</div>
+          <div><div class="me-nm">阿杰</div><div class="me-sub">微信登录 · 数据只有你自己可见</div></div>
+        </div>
+        <div class="me-stats">
+          <div><div class="k">总场次</div><div class="v">${me.count}</div></div>
+          <div><div class="k">总输赢</div><div class="v ${tone(me.net)}">${signed(me.net)}</div></div>
+          <div><div class="k">胜率</div><div class="v">${pct(me.winRate)}</div></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:12px">
+        <div class="li-row" data-action="tab" data-tab="stats">
+          <span class="ico">📈</span>
+          <span class="grow">我的战绩<small>连胜纪录、最佳月份</small></span>
+          <span class="chev">›</span>
+        </div>
+      </div>
+
+      <div class="sec-head"><span class="t">麻友管理</span><span class="link" data-action="add-friend">+ 新增麻友</span></div>
+      <div class="card" style="margin-bottom:12px;overflow:hidden">
+        ${state.friends.filter(f => !f.deleted).map(f => `
+          <div class="friend-row" data-action="edit-friend" data-id="${f.id}">
+            ${avHTML(f, 38)}
+            <div class="friend-nm"><b>${esc(f.name)}</b><small>${f.remark ? esc(f.remark) : '同场 ' + state.games.filter(g => g.players.some(p => p.friendId === f.id)).length + ' 次'}</small></div>
+            <span class="chev">›</span>
+          </div>`).join('')}
+        <div class="add-friend" data-action="add-friend">+ 添加麻友</div>
+      </div>
+
+      <div class="card" style="margin-bottom:12px">
+        <div class="li-row" data-action="about">
+          <span class="ico">🀄</span>
+          <span class="grow">关于麻将账本<small>原型 v1 · 仅供样式确认</small></span>
+          <span class="chev">›</span>
+        </div>
+      </div>
+      <div style="height:8px"></div>
+    </div>`
+  };
+};
+
+/* ---------- 导航与渲染 ---------- */
+const contentEl = document.getElementById('content');
+const footerEl = document.getElementById('footer');
+const navbarEl = document.getElementById('navbar');
+const ntitleEl = document.getElementById('ntitle');
+const navbackEl = document.getElementById('navback');
+const tabbarEl = document.getElementById('tabbar');
+const statusbarEl = document.getElementById('statusbar');
+const toastEl = document.getElementById('toast');
+const sheetRoot = document.getElementById('sheet-root');
+
+const TABS = [
+  { key: 'home', label: '首页' },
+  { key: 'calendar', label: '日历' },
+  { key: 'report', label: '报表' },
+  { key: 'stats', label: '战绩' },
+  { key: 'mine', label: '我的' }
+];
+const TAB_ICON = {
+  home: '<path d="M3.5 11.2 12 4l8.5 7.2"/><path d="M6 10.6V20h12v-9.4"/>',
+  calendar: '<rect x="3.5" y="5.2" width="17" height="15" rx="3"/><path d="M7.5 3.2v4M16.5 3.2v4M3.5 10h17"/><circle cx="12" cy="14.5" r="1" fill="currentColor" stroke="none"/>',
+  report: '<path d="M4.5 19.5v-8M12 19.5V4.5M19.5 19.5v-5"/>',
+  stats: '<path d="M7.5 4.5h9v3.5a4.5 4.5 0 0 1-9 0V4.5Z"/><path d="M7.5 5.5H4.8v1.2a3 3 0 0 0 2.7 3M16.5 5.5h2.7v1.2a3 3 0 0 1-2.7 3"/><path d="M12 12.5v4.5M9 20h6M9.8 17h4.4v3H9.8z"/>',
+  mine: '<circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.5-3.6 3.4-6 7.2-6s6.7 2.4 7.2 6"/>'
+};
+
+function renderTabbar(show) {
+  tabbarEl.classList.toggle('hidden', !show);
+  tabbarEl.innerHTML = TABS.map(t => `
+    <button class="tab ${state.tab === t.key ? 'on' : ''}" data-action="tab" data-tab="${t.key}">
+      <svg viewBox="0 0 24 24">${TAB_ICON[t.key]}</svg><span>${t.label}</span>
+    </button>`).join('');
+}
+
+let lastKey = '';
+function render() {
+  const page = state.stack[state.stack.length - 1];
+  const v = PAGES[page.name](page.params || {});
+  // 状态栏
+  statusbarEl.classList.toggle('dark', !!v.dark);
+  statusbarEl.style.background = v.dark ? 'transparent' : '';
+  if (v.dark) {
+    statusbarEl.style.position = 'absolute';
+    statusbarEl.style.top = '0'; statusbarEl.style.left = '0'; statusbarEl.style.right = '0';
+  } else {
+    statusbarEl.style.position = ''; statusbarEl.style.top = '';
+    statusbarEl.style.left = ''; statusbarEl.style.right = '';
+  }
+  // 导航栏
+  const showNav = v.nav !== false;
+  navbarEl.classList.toggle('hidden', !showNav);
+  if (showNav) {
+    ntitleEl.textContent = v.title || '';
+    navbackEl.style.visibility = (v.back && state.stack.length > 1) ? 'visible' : 'hidden';
+  }
+  // 页面（同页重渲时保留滚动位置，比如勾选麻友）
+  const key = page.name + JSON.stringify(page.params || {});
+  contentEl.innerHTML = v.html || '';
+  if (key !== lastKey) contentEl.scrollTop = 0;
+  lastKey = key;
+  // 固定底部操作栏（记一场的保存）
+  footerEl.innerHTML = v.footer || '';
+  contentEl.style.paddingBottom = v.footer ? '14px' : '0';
+  renderTabbar(v.bottom === true);
+  // 弹层
+  renderSheet();
+  // 时钟
+  const now = new Date();
+  document.getElementById('clock').textContent = pad(now.getHours()) + ':' + pad(now.getMinutes());
+  // 左侧速览高亮
+  document.querySelectorAll('#jump button').forEach(b => b.classList.toggle('on', b.dataset.jump === page.name));
+}
+
+/* ---------- 导航动作 ---------- */
+function go(name, params) {
+  state.stack.push({ name, params: params || {} });
+  render();
+}
+function goTab(tab) {
+  state.tab = tab;
+  state.stack = [{ name: tab, params: {} }];
+  render();
+}
+function back() {
+  if (state.stack.length > 1) { state.stack.pop(); render(); }
+}
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1600);
+}
+
+/* ---------- 记一场表单 ---------- */
+function openRecord(init) {
+  state.form = Object.assign({
+    date: TODAY_S, time: pad(new Date().getHours()) + ':' + pad(new Date().getMinutes()),
+    location: '', myAmount: '', remark: '', players: {}
+  }, init || {});
+  go('record', state.form.editingId ? { editId: state.form.editingId } : {});
+}
+function openEdit(id) {
+  const g = state.games.find(x => x.id === id);
+  if (!g) return;
+  const players = {};
+  g.players.forEach(p => players[p.friendId] = p.amount == null ? '' : String(p.amount));
+  state.form = {
+    editingId: id, date: g.date, time: g.time, location: g.location,
+    myAmount: String(g.my), remark: g.remark, players
+  };
+  go('record', { editId: id });
+}
+function saveForm() {
+  const f = state.form;
+  const my = parseFloat(f.myAmount);
+  const picked = Object.keys(f.players);
+  if (f.myAmount === '' || isNaN(my)) return toast('先填「我的输赢」');
+  if (!picked.length) return toast('至少选 1 位麻友');
+  if (decCount(f.myAmount) > 2) return toast('金额最多两位小数');
+  if (picked.some(id => f.players[id] !== '' && decCount(f.players[id]) > 2)) return toast('麻友金额最多两位小数');
+  const players = picked.map(id => {
+    const v = f.players[id];
+    return { friendId: id, amount: v === '' ? null : parseFloat(v) };
+  });
+  if (f.editingId) {
+    const g = state.games.find(x => x.id === f.editingId);
+    Object.assign(g, { date: f.date, time: f.time, location: f.location, my, remark: f.remark, players });
+    state.stack.pop(); // 关掉编辑页，回到详情自动重渲
+    render();
+    toast('已保存修改');
+  } else {
+    state.games.push({
+      id: 'g' + (++gidSeq), date: f.date, time: f.time, location: f.location,
+      my, remark: f.remark, players
+    });
+    back();
+    toast('已保存，首页和报表已更新');
+  }
+  render();
+}
+function deleteGame(id) {
+  state.games = state.games.filter(g => g.id !== id); // 原型里直接移除；正式版走后端软删
+  state.stack = [{ name: state.tab, params: {} }];
+  toast('已删除，不计入任何统计');
+  render();
+}
+
+/* ---------- 弹层：麻友 ---------- */
+function openFriendSheet(id) {
+  if (id) {
+    const f = state.friends.find(x => x.id === id);
+    state.sheet = { type: 'friend', mode: 'edit', id, name: f.name, avatar: f.avatar, color: f.color, remark: f.remark };
+  } else {
+    const color = FRIEND_COLORS[state.friends.length % FRIEND_COLORS.length];
+    state.sheet = { type: 'friend', mode: 'add', name: '', avatar: '🐼', color, remark: '' };
+  }
+  render();
+}
+function closeSheet() { state.sheet = null; render(); }
+function saveFriend() {
+  const s = state.sheet;
+  const nlen = charLen(s.name.trim());
+  if (nlen < 1 || nlen > 20) return toast('昵称需 1~20 个字符');
+  if (s.mode === 'add') {
+    const id = 'f' + (++fidSeq);
+    state.friends.push({ id, name: s.name.trim(), avatar: s.avatar, color: s.color, remark: s.remark });
+    toast('已添加麻友 ' + s.name.trim());
+  } else {
+    const f = state.friends.find(x => x.id === s.id);
+    Object.assign(f, { name: s.name.trim(), avatar: s.avatar, color: s.color, remark: s.remark });
+    toast('已保存');
+  }
+  closeSheet();
+}
+function deleteFriend() {
+  const s = state.sheet;
+  const f = state.friends.find(x => x.id === s.id);
+  const used = state.games.some(g => g.players.some(p => p.friendId === s.id));
+  f.deleted = true; // 软删：历史场次仍按原名显示，新建场次不再出现
+  closeSheet();
+  toast(used ? '已删除，历史场次仍显示原名' : '已删除');
+}
+function renderSheet() {
+  const s = state.sheet;
+  if (!s) { sheetRoot.innerHTML = ''; return; }
+  sheetRoot.innerHTML = `
+    <div class="sheet-mask" data-action="close-sheet">
+      <div class="sheet" data-stop="1">
+        <h3>${s.mode === 'add' ? '新增麻友' : '编辑麻友'}</h3>
+        <div class="f-label">昵称</div>
+        <input class="f-input" type="text" maxlength="20" placeholder="比如 老王" value="${esc(s.name)}" data-sheet-field="name">
+        <div class="f-label">头像</div>
+        <div class="emoji-pick">
+          ${FRIEND_EMOJI.map(e => `<button class="${s.avatar === e ? 'on' : ''}" data-action="sheet-emoji" data-v="${e}">${e}</button>`).join('')}
+        </div>
+        <div class="f-label">颜色</div>
+        <div class="color-pick">
+          ${FRIEND_COLORS.map(c => `<button class="${s.color === c ? 'on' : ''}" style="background:${c}" data-action="sheet-color" data-v="${c}"></button>`).join('')}
+        </div>
+        <div class="f-label">备注 <span class="opt">可选</span></div>
+        <input class="f-input" type="text" maxlength="200" placeholder="比如 楼下茶馆常客" value="${esc(s.remark)}" data-sheet-field="remark">
+        <div class="sheet-actions">
+          <button class="btn" data-action="save-friend">保存</button>
+          ${s.mode === 'edit' ? '<button class="btn danger" data-action="del-friend">删除</button>' : ''}
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ---------- 事件 ---------- */
+document.addEventListener('click', e => {
+  const jumpBtn = e.target.closest('#jump button');
+  if (jumpBtn) {
+    const name = jumpBtn.dataset.jump;
+    if (name === 'home') goTab('home');
+    else if (TABS.some(t => t.key === name)) goTab(name);
+    else if (name === 'record') openRecord();
+    else if (name === 'day') go('day', { date: TODAY_S });
+    else if (name === 'game') go('game', { id: sortGamesDesc(state.games)[0].id });
+    else if (name === 'friend') go('friend', { id: 'f1' });
+    else if (name === 'sheet') { goTab('mine'); setTimeout(() => openFriendSheet('f1'), 60); }
+    return;
+  }
+
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  const a = el.dataset.action;
+  const id = el.dataset.id;
+
+  switch (a) {
+    case 'back': back(); break;
+    case 'tab': goTab(el.dataset.tab); break;
+    case 'record': openRecord(); break;
+    case 'record-day': openRecord({ date: id }); break;
+    case 'game': go('game', { id }); break;
+    case 'day': state.selDate = id; go('day', { date: id }); break;
+    case 'cal-prev': case 'cal-next': {
+      const [y, m] = state.calMonth.split('-').map(Number);
+      const d = new Date(y, m - 1 + (a === 'cal-next' ? 1 : -1), 1);
+      state.calMonth = d.getFullYear() + '-' + pad(d.getMonth() + 1);
+      render(); break;
+    }
+    case 'toggle-friend': {
+      const f = state.form, players = f.players;
+      if (players[id] != null) delete players[id];
+      else {
+        if (Object.keys(players).length >= 3) return toast('最多 3 位麻友');
+        players[id] = '';
+      }
+      render(); break;
+    }
+    case 'quick': {
+      const v = el.dataset.v, cur = parseFloat(state.form.myAmount) || 0;
+      state.form.myAmount = String(v === '0' ? 0 : cur + parseFloat(v));
+      render(); break;
+    }
+    case 'edit-game': openEdit(id); break;
+    case 'del-game': {
+      if (confirm('删除这一场？原型里会真的从内存删掉。')) deleteGame(id);
+      break;
+    }
+    case 'save': saveForm(); break;
+    case 'rep-period': state.report.period = el.dataset.v; render(); break;
+    case 'rep-prev': case 'rep-next': {
+      const step = a === 'rep-prev' ? -1 : 1;
+      const d = parseD(state.report.anchor);
+      let nd;
+      if (state.report.period === 'week') nd = addDays(d, 7 * step);
+      else if (state.report.period === 'month') nd = new Date(d.getFullYear(), d.getMonth() + step, 1);
+      else nd = new Date(d.getFullYear() + step, 0, 1);
+      state.report.anchor = dstr(nd);
+      render(); break;
+    }
+    case 'stats-tab': state.statsTab = el.dataset.v; render(); break;
+    case 'friend': go('friend', { id }); break;
+    case 'add-friend': openFriendSheet(); break;
+    case 'edit-friend': openFriendSheet(id); break;
+    case 'close-sheet':
+      if (e.target === el) closeSheet();
+      break;
+    case 'sheet-emoji': state.sheet.avatar = el.dataset.v; render(); break;
+    case 'sheet-color': state.sheet.color = el.dataset.v; render(); break;
+    case 'save-friend': saveFriend(); break;
+    case 'del-friend': deleteFriend(); break;
+    case 'about': toast('麻将账本原型 v1'); break;
+  }
+});
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset && t.dataset.sheetField) {
+    state.sheet[t.dataset.sheetField] = t.value;
+    return;
+  }
+  const field = t.dataset && t.dataset.field;
+  if (!field) return;
+  if (field === 'pamount') {
+    state.form.players[t.dataset.id] = t.value;
+    refreshSumHint();
+  } else {
+    state.form[field] = t.value;
+  }
+});
+
+// 改金额时只更新提示条，避免输入框失焦
+function refreshSumHint() {
+  const hintEl = contentEl.querySelector('.sum-hint');
+  if (!hintEl) return;
+  const f = state.form;
+  const picked = Object.keys(f.players);
+  const sum = (parseFloat(f.myAmount) || 0) + picked.reduce((a, id) => a + (parseFloat(f.players[id]) || 0), 0);
+  const allFilled = picked.length > 0 && picked.every(id => f.players[id] !== '' && f.players[id] != null) && f.myAmount !== '';
+  if (!picked.length) return;
+  if (!allFilled) { hintEl.className = 'sum-hint idle'; hintEl.textContent = '已选 ' + picked.length + ' 位麻友。麻友金额可不填（不填就不参与校验）。'; }
+  else if (sum === 0) { hintEl.className = 'sum-hint ok'; hintEl.textContent = '✓ 四家合计 0 元，账对上了。'; }
+  else { hintEl.className = 'sum-hint warn'; hintEl.textContent = '⚠ 四家合计 ' + signed(sum) + ' 元，应为 0（仅提示，不拦截保存）。'; }
+}
+
+/* ---------- 左侧速览 ---------- */
+const JUMP = [
+  ['home', '首页'], ['record', '记一场'], ['calendar', '日历'], ['day', '当日详情'],
+  ['game', '场次详情'], ['report', '报表'], ['stats', '战绩'], ['friend', '麻友战绩'],
+  ['mine', '我的'], ['sheet', '麻友编辑']
+];
+document.getElementById('jump').innerHTML = JUMP.map(([k, l]) => `<button data-jump="${k}">${l}</button>`).join('');
+
+/* ---------- 启动（支持 ?page=xxx 直达某页，方便截图 / 评审） ---------- */
+const START = new URLSearchParams(location.search).get('page');
+if (START) {
+  if (START === 'record') openRecord();
+  else if (START === 'edit') { goTab('home'); openEdit(sortGamesDesc(state.games)[0].id); }
+  else if (START === 'home' || START === 'calendar' || START === 'report' || START === 'stats' || START === 'mine') goTab(START);
+  else if (START === 'stats-friends') { goTab('stats'); state.statsTab = 'friends'; render(); }
+  else if (START === 'day') { goTab('calendar'); go('day', { date: TODAY_S }); }
+  else if (START === 'game') { goTab('home'); go('game', { id: sortGamesDesc(state.games)[0].id }); }
+  else if (START === 'friend') { goTab('stats'); state.statsTab = 'friends'; const fsx = friendStats(); go('friend', { id: fsx.length ? fsx[0].friend.id : 'f1' }); }
+  else if (START === 'sheet') { goTab('mine'); openFriendSheet('f1'); }
+}
+render();
+</script>
+</body>
+</html>

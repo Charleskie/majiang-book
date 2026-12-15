@@ -1,0 +1,54 @@
+<view class="pad">
+  <view wx:if="{{loading}}" class="loading">加载中…</view>
+  <view wx:elif="{{error}}" class="card empty">{{error}}</view>
+
+  <block wx:else>
+    <view class="friend-hero">
+      <image wx:if="{{avatarUrl}}" class="av" src="{{avatarUrl}}" mode="aspectFill" />
+      <view wx:else class="av" style="{{avatarBg}}">{{avatarText}}</view>
+      <view>
+        <view class="nm">
+          <text>{{name}}</text>
+          <text wx:if="{{deleted}}" class="del-tag">已删</text>
+        </view>
+        <view class="sub">同场 {{count}} 次 · 胜率 {{myWinRate}}</view>
+      </view>
+    </view>
+
+    <view class="metric3">
+      <view class="m">
+        <view class="k">我的输赢</view>
+        <view class="v {{myNetTone}}">{{myNetText}}</view>
+      </view>
+      <view class="m">
+        <view class="k">我的胜率</view>
+        <view class="v">{{myWinRate}}</view>
+      </view>
+      <view class="m">
+        <view class="k">麻友输赢</view>
+        <view class="v {{friendNetTone}}">{{friendNetText}}</view>
+      </view>
+    </view>
+
+    <view class="sec-head">
+      <text class="t">同场记录</text>
+      <text class="link">{{count}} 场</text>
+    </view>
+    <view class="card" style="margin-bottom:24rpx">
+      <view wx:for="{{games}}" wx:key="id" class="g-row" data-id="{{item.id}}" bindtap="goGame">
+        <view class="g-date">
+          <view class="d">{{item.day}}</view>
+          <view class="m">{{item.monthLabel}}</view>
+        </view>
+        <view class="g-main">
+          <view class="g-title">{{item.title}}</view>
+          <view class="g-sub">{{item.sub}}</view>
+        </view>
+        <view class="g-amount amount {{item.tone}}">{{item.amtText}}</view>
+      </view>
+      <view wx:if="{{!games.length}}" class="empty" style="padding:44rpx 0">还没有同场记录</view>
+    </view>
+  </block>
+
+  <view class="footer-space"></view>
+</view>

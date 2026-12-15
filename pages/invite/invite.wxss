@@ -1,0 +1,104 @@
+.inv-page {
+  padding: 48rpx 32rpx 80rpx;
+  box-sizing: border-box;
+}
+
+.inv-card {
+  background: #fff;
+  border-radius: 44rpx;
+  padding: 64rpx 44rpx 56rpx;
+  text-align: center;
+}
+
+.inv-av-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 28rpx;
+}
+
+.inv-av {
+  width: 148rpx;
+  height: 148rpx;
+  border-radius: 50%;
+  background: #EFEAD9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 68rpx;
+  border: 6rpx solid #F6F3EA;
+  overflow: hidden;
+}
+
+.inv-emoji {
+  font-size: 84rpx;
+}
+
+.inv-from {
+  font-size: 28rpx;
+  color: var(--ink2);
+}
+
+.inv-title {
+  font-size: 42rpx;
+  font-weight: 700;
+  color: var(--ink);
+  margin-top: 10rpx;
+  line-height: 1.35;
+}
+
+.inv-target {
+  display: inline-block;
+  margin-top: 22rpx;
+  padding: 10rpx 24rpx;
+  border-radius: 999rpx;
+  background: #F1F7F2;
+  color: var(--green);
+  font-size: 24rpx;
+}
+
+.inv-sub {
+  font-size: 25rpx;
+  color: var(--ink3);
+  line-height: 1.7;
+  margin-top: 24rpx;
+}
+
+.inv-state {
+  margin-top: 36rpx;
+  padding: 26rpx;
+  border-radius: 24rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  background: #F7F5EE;
+  color: var(--ink2);
+}
+
+.inv-state.ok {
+  background: #EAF5EE;
+  color: var(--green);
+}
+
+.inv-actions {
+  display: flex;
+  gap: 20rpx;
+  margin-top: 44rpx;
+}
+
+.inv-actions .btn {
+  flex: 1;
+  width: auto;
+  margin: 0;
+  height: 96rpx;
+  font-size: 30rpx;
+}
+
+.inv-actions .btn.ghost {
+  flex: 0.7;
+}
+
+.inv-tip {
+  font-size: 22rpx;
+  color: var(--ink3);
+  margin-top: 26rpx;
+  line-height: 1.6;
+}

@@ -1,0 +1,72 @@
+<view class="pad">
+  <view wx:if="{{loading}}" class="card loading" style="margin-top:24rpx">加载中…</view>
+
+  <view wx:elif="{{error}}" class="card empty" style="margin-top:24rpx;padding:60rpx 40rpx">
+    <view>{{error}}</view>
+    <view style="margin-top:32rpx">
+      <button class="btn" bindtap="load">重试</button>
+    </view>
+  </view>
+
+  <block wx:else>
+    <view class="fs-card">
+      <view class="fs-row">
+        <view class="grow">
+          <view class="t">我的战绩共享</view>
+          <view class="s">{{summaryText}}</view>
+        </view>
+        <view wx:if="{{sharedCount > 0}}" class="fs-all-off" bindtap="closeAll">全部关闭</view>
+      </view>
+      <view class="fs-tip">为指定麻友打开「允许 TA 查看我的战绩」后，TA 可以查看你的单天 / 单周 / 单月战绩；你也可以查看已向你开启共享的麻友。可随时单独关闭或全部关闭，关闭后立即生效。</view>
+    </view>
+
+    <view class="sec-head">
+      <text class="t">已绑定的麻友</text>
+      <text class="link">{{friends.length}} 位</text>
+    </view>
+    <view class="card" style="margin-bottom:24rpx">
+      <view wx:for="{{friends}}" wx:key="friendId" class="fs-friend">
+        <view class="fs-friend-top">
+          <image wx:if="{{item.avatarUrl}}" class="friend-av" src="{{item.avatarUrl}}" mode="aspectFill" />
+          <view wx:else class="friend-av" style="{{item.avatarBg}}">{{item.avatarText}}</view>
+          <view class="friend-nm">
+            <view class="n">{{item.name}}</view>
+            <text class="s {{item.friendSharesToMe ? 'on' : ''}}">{{item.friendStatusText}}</text>
+          </view>
+          <view wx:if="{{item.friendSharesToMe}}" class="fs-view-btn" data-id="{{item.friendId}}" bindtap="openFriend">查看 TA 战绩 ›</view>
+          <text wx:else class="fs-muted">TA 未开启</text>
+        </view>
+        <view class="fs-perm">
+          <text class="fs-perm-label">允许 TA 查看我的战绩</text>
+          <switch checked="{{item.shareToFriend}}" color="#0E6B45" disabled="{{savingFriendId === item.friendId || closingAll}}" data-id="{{item.friendId}}" bindchange="onFriendToggle" />
+        </view>
+      </view>
+      <block wx:if="{{!friends.length}}">
+        <view class="empty" style="padding:52rpx 0 32rpx">
+          <view>还没有绑定微信的麻友</view>
+          <view class="fs-empty-sub">对方需要通过你分享的邀请卡片同意后，才能成为可共享的麻友</view>
+        </view>
+        <view class="fs-invite-btn" bindtap="goMine">去「我的」邀请微信好友</view>
+      </block>
+    </view>
+
+    <view class="sec-head">
+      <text class="t">互看说明</text>
+    </view>
+    <view class="card fs-help">
+      <view class="fs-step">
+        <text class="no">1</text>
+        <view class="txt">绑定微信好友为麻友：在「我的 → 邀请微信好友」发送邀请，对方同意后双向绑定。</view>
+      </view>
+      <view class="fs-step">
+        <text class="no">2</text>
+        <view class="txt">对指定麻友开启：为某位麻友打开开关后，TA 才能查看你的单天 / 单周 / 单月战绩；你也可以查看已向你开启的麻友。</view>
+      </view>
+      <view class="fs-step">
+        <text class="no">3</text>
+        <view class="txt">默认关闭、随时可关：未开启的麻友看不到你的任何战绩；关闭某位麻友或全部关闭后立即失效，不会保留快照。</view>
+      </view>
+    </view>
+    <view class="footer-space"></view>
+  </block>
+</view>

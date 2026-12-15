@@ -1,0 +1,2 @@
+/* 记一场样式在 app.wxss */
+.amt-box input { box-sizing: content-box; }

@@ -1,0 +1,32 @@
+<view class="pad">
+  <view class="day-head">
+    <view class="dd">{{dateText}}<text class="wd">{{weekdayText}}</text></view>
+    <view class="dn {{netTone}}">{{netText}}</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="card loading">加载中…</view>
+  <view wx:elif="{{error}}" class="card empty">{{error}}</view>
+
+  <block wx:else>
+    <view wx:for="{{games}}" wx:key="id" class="card game-card" data-id="{{item.id}}" bindtap="goGame">
+      <view class="gc-top">
+        <text class="gc-idx">第 {{item.idx}} 场</text>
+        <text class="gc-amt amount {{item.tone}}">{{item.amtText}}</text>
+      </view>
+      <view class="gc-sub">{{item.time}}{{item.location ? ' · ' + item.location : ''}}</view>
+      <view class="gc-players">{{item.players}}</view>
+    </view>
+
+    <view wx:if="{{!games.length}}" class="empty">
+      <text class="big">🎐</text>
+      这天没有记录
+      <view style="margin-top:40rpx">
+        <button class="btn" style="width:320rpx;margin:0 auto;height:88rpx;font-size:28rpx" bindtap="addGame">记一场</button>
+      </view>
+    </view>
+
+    <button wx:if="{{games.length}}" class="btn ghost" style="margin-top:8rpx;height:88rpx;font-size:28rpx" bindtap="addGame">+ 这天再记一场</button>
+  </block>
+
+  <view class="footer-space"></view>
+</view>
