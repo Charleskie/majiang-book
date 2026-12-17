@@ -1,6 +1,7 @@
 const api = require('../../utils/api')
 const share = require('../../utils/share')
 const avatarUtil = require('../../utils/avatar')
+const ui = require('../../utils/ui')
 
 Page({
   onShareAppMessage: share.onShareAppMessage,
@@ -64,7 +65,10 @@ Page({
       const d = await api.post('/invites/' + this._token + '/respond', { accept: true })
       this.apply(d)
       this.setData({ responding: false })
-      wx.showToast({ title: '已添加为麻友', icon: 'success' })
+      // 接受成功后自动跳到「我的」页，方便立刻看到新添加的麻友
+      await ui.afterToast('已添加为麻友', function () {
+        wx.switchTab({ url: '/pages/mine/mine' })
+      })
     } catch (err) {
       this.setData({ responding: false })
       wx.showToast({ title: err.message || '操作失败', icon: 'none' })
