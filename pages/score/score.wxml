@@ -1,4 +1,4 @@
-<view class="form-pad">
+<view class="form-pad sc-page">
   <view wx:if="{{error}}" class="sum-hint warn" style="margin-bottom:18rpx" bindtap="retry">{{error}}，点此重试</view>
 
   <view wx:if="{{loading}}" class="card loading">加载中…</view>
@@ -8,7 +8,10 @@
     <view class="sc-head">
       <view class="sc-head-top">
         <view class="sc-title">{{title || '未命名牌局'}}</view>
-        <view class="sc-status {{status === 'saved' ? 'saved' : 'open'}}">{{status === 'saved' ? '已保存' : '计分中'}}</view>
+        <view class="sc-status {{status === 'saved' ? 'saved' : 'open'}}">
+          <text class="sc-status-dot"></text>
+          <text>{{status === 'saved' ? '已保存' : '计分中'}}</text>
+        </view>
       </view>
       <view class="sc-sub">{{status === 'saved' ? '修改需其他在线麻友全部同意才生效' : '持续记分，记完点保存为每位参与者写入战绩'}}</view>
       <view class="sc-members">
@@ -20,56 +23,63 @@
           <view class="sc-m-nm">
             <text class="sc-m-name">{{item.name}}</text>
             <text wx:if="{{item.isMe}}" class="sc-m-tag me">我</text>
-            <text wx:if="{{item.role === 'owner'}}" class="sc-m-tag owner">发起人</text>
+            <text wx:if="{{item.role === 'owner'}}" class="sc-m-tag">发起人</text>
           </view>
           <view class="sc-m-total amount {{item.totalTone}}">{{item.totalText}}</view>
         </view>
       </view>
-      <button wx:if="{{status === 'open'}}" class="btn ghost sc-invite-btn" bindtap="openInvite">👋 邀请麻友加入 / 扫码</button>
+      <button wx:if="{{status === 'open'}}" class="btn sc-invite-btn" bindtap="openInvite">＋ 邀请麻友加入 / 扫码</button>
     </view>
 
     <!-- 记分输入 -->
-    <view class="f-card">
-      <view class="f-label">
-        <text>{{editingRoundId ? (status === 'saved' ? '申请修改第 ' + editingRoundNo + ' 轮' : '修改第 ' + editingRoundNo + ' 轮') : (status === 'saved' ? '申请新增一轮' : '记一轮')}}</text>
+    <view class="f-card sc-input-card">
+      <view class="f-label sc-input-head">
+        <text class="sc-input-title">{{editingRoundId ? (status === 'saved' ? '申请修改第 ' + editingRoundNo + ' 轮' : '修改第 ' + editingRoundNo + ' 轮') : (status === 'saved' ? '申请新增一轮' : '记一轮')}}</text>
         <text wx:if="{{editingRoundId}}" class="sc-cancel" bindtap="cancelEdit">取消修改</text>
+        <text wx:elif="{{status === 'open'}}" class="opt">点右侧切换 赢 / 输</text>
       </view>
-      <view wx:for="{{inputs}}" wx:key="memberId" class="player-row">
-        <view class="av sc-in-av">
-          <image wx:if="{{item.avatarUrl}}" class="sc-in-av-img" src="{{item.avatarUrl}}" mode="aspectFill" />
-          <text wx:else style="{{item.avatarBg}}">{{item.avatarText}}</text>
+      <view class="sc-inputs">
+        <view wx:for="{{inputs}}" wx:key="memberId" class="sc-row">
+          <view class="av sc-in-av">
+            <image wx:if="{{item.avatarUrl}}" class="sc-in-av-img" src="{{item.avatarUrl}}" mode="aspectFill" />
+            <text wx:else style="{{item.avatarBg}}">{{item.avatarText}}</text>
+          </view>
+          <text class="sc-row-nm">{{item.name}}</text>
+          <view class="sc-amt {{item.sign < 0 ? 'lose' : ''}}">
+            <input type="digit" value="{{item.abs}}" maxlength="9" placeholder="0" placeholder-class="sc-ph" data-idx="{{index}}" bindinput="onAbsInput" />
+            <text class="sc-amt-unit">元</text>
+          </view>
+          <view class="sc-sign {{item.sign < 0 ? 'lose' : 'win'}}" data-idx="{{index}}" bindtap="toggleSign">{{item.sign < 0 ? '输' : '赢'}}</view>
         </view>
-        <text class="nm">{{item.name}}</text>
-        <view class="amt-box">
-          <input type="digit" value="{{item.abs}}" maxlength="9" placeholder="0" data-idx="{{index}}" bindinput="onAbsInput" />
-          <text class="unit">元</text>
-        </view>
-        <view class="sign-btn {{item.sign < 0 ? 'on' : ''}}" data-idx="{{index}}" bindtap="toggleSign">{{item.sign < 0 ? '输' : '赢'}}</view>
       </view>
-      <view class="sum-hint {{sumCls}}">{{sumText}}</view>
+      <view wx:if="{{sumCls !== 'idle'}}" class="sum-hint {{sumCls}} sc-sum">{{sumCls === 'ok' ? '✓ ' : ''}}{{sumText}}</view>
       <view wx:if="{{status === 'saved'}}" class="sc-tip">已保存的计分不能直接改：提交后需除你之外的所有在线麻友同意才生效，生效后各人战绩会自动更新。</view>
       <view wx:if="{{pendingEdit}}" class="sc-tip warn">已有等待麻友同意的修改申请，先处理或撤销后才能继续修改。</view>
       <button class="btn sc-submit-btn" bindtap="submitRound" disabled="{{saving || pendingEdit}}">{{saving ? '处理中…' : submitLabel}}</button>
     </view>
 
     <!-- 轮次列表 -->
-    <view class="sec-head">
+    <view class="sec-head sc-sec">
       <text class="t">每轮计分记录</text>
-      <text class="link">共 {{rounds.length}} 轮</text>
+      <text class="sc-sec-count">共 {{rounds.length}} 轮</text>
     </view>
     <view wx:if="{{!rounds.length}}" class="card empty" style="padding:56rpx 0">还没有计分记录，先记第一轮</view>
     <view wx:for="{{rounds}}" wx:key="id" class="card sc-round {{editingRoundId === item.id ? 'editing' : ''}}">
       <view class="sc-round-top">
         <text class="sc-round-no">第 {{item.roundNo}} 轮</text>
         <view class="sc-round-acts">
-          <text class="sc-act" data-id="{{item.id}}" bindtap="editRound">修改</text>
-          <text class="sc-act danger" data-id="{{item.id}}" bindtap="deleteRound">删除</text>
+          <view class="sc-act" data-id="{{item.id}}" bindtap="editRound">修改</view>
+          <view class="sc-act danger" data-id="{{item.id}}" bindtap="deleteRound">删除</view>
         </view>
       </view>
       <view class="sc-round-items">
-        <view wx:for="{{item.items}}" wx:for-item="it" wx:key="memberId" class="sc-ri">
-          <text class="sc-ri-nm">{{it.name}}</text>
-          <text class="sc-ri-amt amount {{it.tone}}">{{it.amountText}}</text>
+        <view wx:for="{{item.pairs}}" wx:for-item="pair" wx:key="key" class="sc-pair">
+          <view wx:for="{{pair.cells}}" wx:for-item="it" wx:for-index="ci" wx:key="memberId" class="sc-ri {{it.empty ? 'ph' : ''}}">
+            <block wx:if="{{!it.empty}}">
+              <text class="sc-ri-nm">{{it.name}}</text>
+              <text class="sc-ri-amt amount {{it.tone}}">{{it.amountText}}</text>
+            </block>
+          </view>
         </view>
       </view>
     </view>
@@ -124,9 +134,12 @@
   <view class="footer-space"></view>
 </view>
 
-<view wx:if="{{!loading && status === 'open'}}" class="savebar">
-  <button class="btn" bindtap="saveSession" disabled="{{saving}}">保存本局并写入战绩</button>
-  <view class="sc-save-hint">保存后为每位有账号的参与者各写一条战绩；之后修改需其他在线麻友全部同意</view>
+<view wx:if="{{!loading && status === 'open'}}" class="savebar sc-savebar">
+  <button class="btn sc-save-btn" bindtap="saveSession" disabled="{{saving}}">保存本局并写入战绩</button>
+  <view class="sc-save-hint">
+    <view class="sc-save-li"><text class="dot"></text><text>保存后为每位有账号的参与者各写一条战绩</text></view>
+    <view class="sc-save-li"><text class="dot"></text><text>之后修改需其他在线麻友全部同意</text></view>
+  </view>
 </view>
 
 <!-- 邀请麻友弹层 -->

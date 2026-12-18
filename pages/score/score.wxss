@@ -1,10 +1,35 @@
 /* ---------- 计分页 ---------- */
+.sc-page {
+  padding-top: 20rpx;
+}
+
+/* 顶部牌局卡 */
 .sc-head {
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(158deg, #0A3E29, #0F6B47);
   color: #fff;
-  border-radius: 44rpx;
-  padding: 34rpx 32rpx 30rpx;
-  margin-bottom: 22rpx;
+  border-radius: 40rpx;
+  padding: 30rpx 30rpx 28rpx;
+  margin-bottom: 20rpx;
+}
+.sc-head::after {
+  content: "";
+  position: absolute;
+  right: -100rpx;
+  top: -130rpx;
+  width: 380rpx;
+  height: 380rpx;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(201, 162, 39, 0.2) 0%, rgba(201, 162, 39, 0) 68%);
+  pointer-events: none;
+}
+.sc-head-top,
+.sc-sub,
+.sc-members,
+.sc-invite-btn {
+  position: relative;
+  z-index: 1;
 }
 .sc-head-top {
   display: flex;
@@ -16,45 +41,62 @@
   min-width: 0;
   font-size: 38rpx;
   font-weight: 700;
+  letter-spacing: 0.5rpx;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 .sc-status {
   flex: none;
+  display: flex;
+  align-items: center;
   margin-left: 16rpx;
   font-size: 21rpx;
+  font-weight: 500;
+  line-height: 1;
   border-radius: 999rpx;
-  padding: 6rpx 18rpx;
-  background: rgba(255, 255, 255, 0.18);
-  border: 1rpx solid rgba(255, 255, 255, 0.22);
+  padding: 10rpx 20rpx 10rpx 16rpx;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1rpx solid rgba(255, 255, 255, 0.2);
   color: #fff;
 }
+.sc-status-dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: #7BE0B4;
+  margin-right: 10rpx;
+}
 .sc-status.saved {
-  background: rgba(201, 162, 39, 0.28);
-  border-color: rgba(201, 162, 39, 0.45);
+  background: rgba(201, 162, 39, 0.24);
+  border-color: rgba(201, 162, 39, 0.4);
   color: #F6E4B0;
+}
+.sc-status.saved .sc-status-dot {
+  background: #E7C15A;
 }
 .sc-sub {
   font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.68);
+  color: rgba(255, 255, 255, 0.66);
   margin-top: 8rpx;
+  line-height: 1.5;
 }
+
 .sc-members {
-  margin-top: 26rpx;
+  margin-top: 22rpx;
 }
 .sc-m {
   display: flex;
   align-items: center;
-  padding: 14rpx 0;
-  border-top: 1rpx solid rgba(255, 255, 255, 0.1);
+  padding: 13rpx 0;
+  border-top: 1rpx solid rgba(255, 255, 255, 0.09);
 }
 .sc-m:first-child {
   border-top: none;
 }
 .sc-m-av {
-  width: 60rpx;
-  height: 60rpx;
+  width: 58rpx;
+  height: 58rpx;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.16);
   display: flex;
@@ -74,11 +116,10 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
 }
 .sc-m-name {
   font-size: 29rpx;
-  font-weight: 600;
+  font-weight: 500;
   margin-right: 10rpx;
   max-width: 300rpx;
   overflow: hidden;
@@ -86,22 +127,24 @@
   text-overflow: ellipsis;
 }
 .sc-m-tag {
+  flex: none;
   font-size: 18rpx;
+  line-height: 1;
   border-radius: 8rpx;
-  padding: 2rpx 10rpx;
+  padding: 6rpx 10rpx;
   margin-right: 8rpx;
-  line-height: 1.4;
-  background: rgba(255, 255, 255, 0.14);
-  color: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.13);
+  color: rgba(255, 255, 255, 0.78);
 }
 .sc-m-tag.me {
-  background: rgba(123, 224, 180, 0.24);
+  background: rgba(123, 224, 180, 0.22);
   color: #B9F3D8;
 }
 .sc-m-total {
-  font-size: 32rpx;
   flex: none;
-  margin-left: 12rpx;
+  margin-left: 16rpx;
+  font-size: 33rpx;
+  letter-spacing: 0;
   color: #fff;
 }
 .sc-m-total.pos {
@@ -111,15 +154,67 @@
   color: #FFB3AC;
 }
 .sc-m-total.zero {
-  color: rgba(255, 255, 255, 0.78);
+  color: rgba(255, 255, 255, 0.72);
 }
-.sc-invite-btn {
-  margin-top: 24rpx;
-  height: 80rpx;
-  font-size: 27rpx;
-  background: rgba(255, 255, 255, 0.92);
-  color: var(--deep);
+
+.sc-invite-btn.btn.sc-invite-btn {
+  margin-top: 22rpx;
+  height: 84rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  border-radius: 26rpx;
   border: none;
+  background: rgba(255, 255, 255, 0.95);
+  color: var(--deep);
+  box-shadow: 0 10rpx 28rpx rgba(0, 0, 0, 0.12);
+}
+
+/* ---------- 记一轮 ---------- */
+.sc-input-card {
+  padding: 26rpx 28rpx 28rpx;
+  margin-bottom: 0;
+}
+.sc-input-head {
+  margin-bottom: 6rpx;
+}
+.sc-input-title {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--ink);
+}
+.sc-input-head .opt {
+  font-size: 21rpx;
+  color: var(--ink3);
+}
+.sc-cancel {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: var(--green);
+  padding: 4rpx 0 4rpx 20rpx;
+}
+.sc-inputs {
+  margin-top: 6rpx;
+}
+.sc-row {
+  display: flex;
+  align-items: center;
+  padding: 14rpx 0;
+  border-top: 1rpx solid #F2EFE6;
+}
+.sc-row:first-child {
+  border-top: none;
+}
+.sc-row .av {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 50%;
+  background: #EFEAD9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28rpx;
+  flex: none;
+  margin-right: 16rpx;
 }
 .sc-in-av {
   overflow: hidden;
@@ -129,10 +224,93 @@
   width: 100%;
   height: 100%;
 }
-.sc-cancel {
-  font-size: 24rpx;
-  color: var(--green);
+.sc-row-nm {
+  flex: 1;
+  min-width: 0;
+  font-size: 28rpx;
+  color: var(--ink);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  margin-right: 14rpx;
+}
+.sc-amt {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 214rpx;
+  height: 76rpx;
+  padding: 0 16rpx 0 22rpx;
+  border-radius: 22rpx;
+  background: #F7F5EE;
+  border: 2rpx solid transparent;
+}
+.sc-amt input {
+  flex: 1;
+  min-width: 0;
+  height: 72rpx;
+  line-height: 72rpx;
+  text-align: right;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.sc-amt-unit {
+  flex: none;
+  font-size: 22rpx;
+  color: var(--ink3);
+  margin-left: 8rpx;
+}
+.sc-amt.lose {
+  background: #FDF2F0;
+}
+.sc-amt.lose input {
+  color: var(--lose);
+}
+.sc-ph {
+  color: #C3C9C3;
   font-weight: 500;
+}
+.sc-sign {
+  flex: none;
+  width: 84rpx;
+  height: 76rpx;
+  margin-left: 12rpx;
+  border-radius: 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28rpx;
+  font-weight: 700;
+  line-height: 1;
+  background: #E9F3EC;
+  color: var(--green);
+  border: 2rpx solid rgba(14, 107, 69, 0.16);
+}
+.sc-sign:active {
+  opacity: 0.72;
+}
+.sc-sign.lose {
+  background: #FCEDEA;
+  color: var(--lose);
+  border-color: rgba(196, 69, 59, 0.22);
+}
+.sc-sum {
+  margin-top: 18rpx;
+}
+.btn.sc-submit-btn {
+  margin-top: 22rpx;
+  height: 90rpx;
+  font-size: 30rpx;
+  border-radius: 26rpx;
+  box-shadow: 0 12rpx 26rpx rgba(14, 107, 69, 0.2);
+}
+.btn.sc-submit-btn[disabled] {
+  opacity: 0.5;
+  box-shadow: none;
+  background: var(--green);
+  color: #fff;
 }
 .sc-tip {
   font-size: 22rpx;
@@ -143,24 +321,31 @@
 .sc-tip.warn {
   color: #8A6420;
 }
-.sc-submit-btn {
-  margin-top: 22rpx;
-  height: 84rpx;
-  font-size: 29rpx;
+
+/* ---------- 每轮计分记录 ---------- */
+.sc-sec {
+  align-items: center;
+  margin: 40rpx 4rpx 18rpx;
 }
-.sc-save-hint {
-  font-size: 21rpx;
-  color: var(--ink3);
-  line-height: 1.55;
-  margin-top: 14rpx;
-  padding: 0 4rpx 6rpx;
+.sc-sec .t {
+  font-size: 28rpx;
+  font-weight: 700;
+}
+.sc-sec-count {
+  font-size: 22rpx;
+  color: var(--ink2);
+  background: #EAE6DA;
+  border-radius: 999rpx;
+  padding: 6rpx 18rpx;
+  line-height: 1.4;
 }
 .sc-round {
-  padding: 24rpx 28rpx 22rpx;
-  margin-bottom: 18rpx;
+  padding: 22rpx 26rpx 20rpx;
+  margin-bottom: 16rpx;
+  border-radius: 32rpx;
 }
 .sc-round.editing {
-  box-shadow: 0 0 0 3rpx rgba(14, 107, 69, 0.35);
+  box-shadow: 0 0 0 3rpx rgba(14, 107, 69, 0.32);
 }
 .sc-round-top {
   display: flex;
@@ -168,37 +353,54 @@
   justify-content: space-between;
 }
 .sc-round-no {
-  font-size: 25rpx;
-  color: var(--ink2);
-  background: #F5F2E9;
-  border-radius: 14rpx;
-  padding: 6rpx 16rpx;
+  font-size: 24rpx;
   font-weight: 600;
+  color: var(--ink2);
+  background: #F1EEE4;
+  border-radius: 12rpx;
+  padding: 6rpx 16rpx;
+  line-height: 1.4;
 }
 .sc-round-acts {
   display: flex;
   align-items: center;
 }
 .sc-act {
-  font-size: 24rpx;
+  font-size: 23rpx;
+  font-weight: 500;
+  line-height: 1.4;
   color: var(--green);
-  padding: 6rpx 14rpx;
-  margin-left: 6rpx;
+  background: #EDF4EF;
+  border-radius: 999rpx;
+  padding: 8rpx 22rpx;
+  margin-left: 12rpx;
+}
+.sc-act:active {
+  opacity: 0.7;
 }
 .sc-act.danger {
   color: var(--lose);
+  background: #FBEDEA;
 }
 .sc-round-items {
+  margin-top: 14rpx;
+  padding-top: 6rpx;
+  border-top: 1rpx solid #F2EFE6;
+}
+.sc-pair {
   display: flex;
-  flex-wrap: wrap;
-  margin-top: 16rpx;
+  align-items: center;
 }
 .sc-ri {
-  width: 50%;
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8rpx 12rpx 8rpx 0;
+  padding: 10rpx 0;
+}
+.sc-ri + .sc-ri {
+  margin-left: 36rpx;
 }
 .sc-ri-nm {
   font-size: 25rpx;
@@ -206,12 +408,14 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  margin-right: 8rpx;
+  margin-right: 12rpx;
 }
 .sc-ri-amt {
-  font-size: 27rpx;
   flex: none;
+  font-size: 28rpx;
 }
+
+/* ---------- 修改申请 ---------- */
 .sc-req {
   padding: 26rpx 28rpx;
   margin-bottom: 18rpx;
@@ -334,6 +538,39 @@
   margin-top: 4rpx;
   display: block;
 }
+
+/* ---------- 底部保存栏 ---------- */
+.savebar.sc-savebar {
+  padding: 18rpx 32rpx calc(22rpx + env(safe-area-inset-bottom));
+}
+.btn.sc-save-btn {
+  border-radius: 28rpx;
+  box-shadow: 0 12rpx 28rpx rgba(14, 107, 69, 0.22);
+}
+.sc-save-hint {
+  margin-top: 16rpx;
+  padding: 0 4rpx;
+}
+.sc-save-li {
+  display: flex;
+  align-items: flex-start;
+  font-size: 21rpx;
+  color: var(--ink3);
+  line-height: 1.65;
+}
+.sc-save-li + .sc-save-li {
+  margin-top: 2rpx;
+}
+.sc-save-li .dot {
+  flex: none;
+  width: 8rpx;
+  height: 8rpx;
+  border-radius: 50%;
+  background: #C4CAC4;
+  margin: 14rpx 12rpx 0 2rpx;
+}
+
+/* ---------- 邀请码 / 弹层 ---------- */
 .sc-qr-box {
   display: flex;
   flex-direction: column;

@@ -195,10 +195,8 @@ Page({
     const byId = {}
     members.forEach(m => { byId[m.id] = m })
 
-    const rounds = (session.rounds || []).map(r => ({
-      id: r.id,
-      roundNo: r.roundNo,
-      items: (r.items || []).map(it => {
+    const rounds = (session.rounds || []).map(r => {
+      const items = (r.items || []).map(it => {
         const m = byId[it.memberId] || {}
         return {
           memberId: it.memberId,
@@ -208,11 +206,25 @@ Page({
           tone: fmt.tone(it.amount)
         }
       })
-    }))
+      // 两列对齐：把明细按每行 2 条拆好，奇数时补空位，避免名字长短影响金额对齐
+      const pairs = []
+      for (let i = 0; i < items.length; i += 2) {
+        pairs.push({
+          key: i,
+          cells: [
+            items[i],
+            items[i + 1] || { memberId: 0, empty: true, name: '', amount: 0, amountText: '', tone: 'zero' }
+          ]
+        })
+      }
+      return { id: r.id, roundNo: r.roundNo, items, pairs }
+    })
 
     const pendingRequests = (session.pendingRequests || []).map(r => decReq(r, byId))
     const recentRequests = (session.recentRequests || []).map(r => decReq(r, byId))
     const status = session.status || 'open'
+    const navTitle = String(session.title || '').trim()
+    if (wx.setNavigationBarTitle) wx.setNavigationBarTitle({ title: navTitle || '计分' })
 
     this.setData({
       loading: false,
@@ -243,11 +255,11 @@ Page({
         sum += it.sign * v
       }
     })
-    let sumText = '每人填写本轮输赢：赢点「赢」，输点「输」'
+    let sumText = ''
     let sumCls = 'idle'
     if (has) {
       const balanced = Math.abs(sum) < 0.005
-      sumText = '本轮合计 ' + fmt.signed(sum) + (balanced ? '，收支平衡' : '，还没平账（可以不填平直接保存）')
+      sumText = '本轮合计 ' + fmt.signed(sum) + (balanced ? '，收支平衡' : '，未平账（可直接保存）')
       sumCls = balanced ? 'ok' : 'warn'
     }
     this.setData({ inputs, sumText, sumCls })
