@@ -1,21 +1,16 @@
 .scl-head {
-  padding: 28rpx 4rpx 24rpx;
-}
-.scl-title {
-  font-size: 42rpx;
-  font-weight: 700;
-  color: var(--ink);
+  padding: 28rpx 4rpx 20rpx;
 }
 .scl-sub {
-  font-size: 23rpx;
+  font-size: 24rpx;
   color: var(--ink3);
-  margin-top: 8rpx;
+  line-height: 1.6;
 }
 .scl-pending {
   margin: 0 0 18rpx;
 }
 .scl-new {
-  margin-top: 8rpx;
+  margin-top: 0;
 }
 .scl-list {
   margin-top: 24rpx;

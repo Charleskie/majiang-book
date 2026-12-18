@@ -33,22 +33,24 @@
       </view>
     </view>
 
-    <view class="share-entry" bindtap="openShare">
-      <text class="ico">📤</text>
-      <view class="grow">
-        <view class="t">分享战绩</view>
-        <view class="s">单天 / 单周 / 单月，发给麻友或微信好友</view>
+    <view class="card stats-links">
+      <view class="share-entry" bindtap="openShare">
+        <text class="ico">📤</text>
+        <view class="grow">
+          <view class="t">分享战绩</view>
+          <view class="s">单天 / 单周 / 单月，发给麻友或微信好友</view>
+        </view>
+        <text class="chev">›</text>
       </view>
-      <text class="chev">›</text>
-    </view>
 
-    <view class="share-entry" bindtap="openFriendShare">
-      <text class="ico">👀</text>
-      <view class="grow">
-        <view class="t">麻友战绩共享<text wx:if="{{friendShareOn}}" class="fs-on-tag">已开启</text></view>
-        <view class="s">可为指定麻友开启，互看单天 / 单周 / 单月战绩</view>
+      <view class="share-entry" bindtap="openFriendShare">
+        <text class="ico">👀</text>
+        <view class="grow">
+          <view class="t">麻友战绩共享<text wx:if="{{friendShareOn}}" class="fs-on-tag">已开启</text></view>
+          <view class="s">可为指定麻友开启，互看单天 / 单周 / 单月战绩</view>
+        </view>
+        <text class="chev">›</text>
       </view>
-      <text class="chev">›</text>
     </view>
 
     <view class="stat-grid">

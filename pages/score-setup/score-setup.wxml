@@ -1,4 +1,4 @@
-<view class="form-pad">
+<view class="form-pad sc-setup-page">
   <view wx:if="{{error}}" class="sum-hint warn" style="margin-bottom:18rpx" bindtap="load">{{error}}，点此重试</view>
 
   <view class="f-card">
@@ -27,7 +27,7 @@
   </view>
 </view>
 
-<view class="savebar">
+<view class="savebar sc-setup-bar">
   <button class="btn" bindtap="start" disabled="{{creating}}">{{creating ? '创建中…' : '开始计分'}}</button>
   <button class="btn ghost" bindtap="inviteAndCreate" disabled="{{creating}}">邀请微信麻友（转发 / 扫码加入）</button>
 </view>

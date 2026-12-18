@@ -14,3 +14,16 @@
   line-height: 1.4;
 }
 .chip .av { overflow: hidden; }
+
+.form-pad.sc-setup-page {
+  padding-bottom: calc(300rpx + env(safe-area-inset-bottom));
+}
+.savebar.sc-setup-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  padding: 16rpx 32rpx calc(20rpx + env(safe-area-inset-bottom));
+  box-shadow: 0 -8rpx 24rpx rgba(20, 30, 24, 0.04);
+}

@@ -23,6 +23,18 @@
   margin-bottom: 24rpx;
 }
 .share-entry:active { background: #FAF8F2; }
+/* 我的 tab：两个入口合并为一张卡，减少卡片碎片和纵向占用 */
+.stats-links {
+  margin-bottom: 24rpx;
+  overflow: hidden;
+}
+.stats-links .share-entry {
+  border-radius: 0;
+  margin-bottom: 0;
+}
+.stats-links .share-entry + .share-entry {
+  border-top: 1rpx solid #F4F1E9;
+}
 .share-entry .ico {
   width: 64rpx;
   height: 64rpx;

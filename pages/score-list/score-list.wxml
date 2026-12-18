@@ -2,10 +2,7 @@
   <view wx:if="{{error}}" class="sum-hint warn" style="margin:20rpx 0 0" bindtap="retry">{{error}}，点此重试</view>
 
   <view class="scl-head">
-    <view>
-      <view class="scl-title">多人计分</view>
-      <view class="scl-sub">邀麻友一起多轮记分，保存自动写入各自战绩</view>
-    </view>
+    <view class="scl-sub">邀麻友一起多轮记分，保存后自动写入各自战绩</view>
   </view>
 
   <view wx:if="{{pendingTotal > 0}}" class="sum-hint warn scl-pending">有 {{pendingTotal}} 条修改申请等你同意</view>
