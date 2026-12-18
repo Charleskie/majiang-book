@@ -506,6 +506,50 @@ function applyEdit(db, session, requestRow, now) {
   recalcSavedGames(db, session.id, now);
 }
 
+/** 创建修改申请：计分中和已保存状态修改/删除轮次都需要其他在线麻友同意；无其他在线麻友时立即生效。 */
+function createEditRequest(db, session, requesterUserId, body) {
+  const id = session.id;
+  const pending = db.prepare("SELECT id FROM score_edit_request WHERE session_id = ? AND status = 'pending'").get(id);
+  if (pending) throw badRequest('已有待同意的修改申请，请等待处理或先撤销');
+  const action = (body || {}).action;
+  if (['add_round', 'update_round', 'delete_round'].indexOf(action) < 0) throw badRequest('action 无效');
+  if (session.status !== 'saved' && action === 'add_round') throw badRequest('计分中新增轮次可直接记录');
+
+  let roundId = null;
+  let payload = {};
+  if (action === 'update_round' || action === 'delete_round') {
+    roundId = parseId(body.roundId, 'roundId');
+    const round = db.prepare('SELECT id FROM score_round WHERE id = ? AND session_id = ?').get(roundId, id);
+    if (!round) throw notFound('轮次不存在');
+    if (action === 'delete_round') {
+      const cnt = db.prepare('SELECT COUNT(*) AS c FROM score_round WHERE session_id = ?').get(id).c;
+      if (cnt <= 1) throw badRequest('至少保留一轮计分');
+    }
+  }
+  if (action === 'add_round' || action === 'update_round') {
+    payload = { items: parseItems(db, id, body.items) };
+  }
+
+  const now = nowLocalIso();
+  const approvers = approversForEdit(db, session, requesterUserId);
+  db.transaction(() => {
+    const info = db
+      .prepare(
+        `INSERT INTO score_edit_request (session_id, requested_by_user_id, action, round_id, payload, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`
+      )
+      .run(id, requesterUserId, action, roundId, JSON.stringify(payload), approvers.length ? 'pending' : 'approved', now);
+    const rid = Number(info.lastInsertRowid);
+    const insA = db.prepare("INSERT INTO score_edit_approval (request_id, approver_user_id, status) VALUES (?, ?, 'pending')");
+    for (const uid of approvers) insA.run(rid, uid);
+    if (!approvers.length) {
+      db.prepare('UPDATE score_edit_request SET decided_at = ? WHERE id = ?').run(now, rid);
+      applyEdit(db, session, db.prepare('SELECT * FROM score_edit_request WHERE id = ?').get(rid), now);
+    }
+  })();
+  return buildSessionView(db, loadSessionRow(db, id), requesterUserId);
+}
+
 // ---------- 路由 ----------
 
 // GET /api/score-sessions —— 我参与（发起或加入）的计分局列表
@@ -639,6 +683,8 @@ router.post(
     const session = loadSessionRow(db, id);
     requireMember(db, id, req.user.id);
     if (session.status !== 'open') throw badRequest('本局已保存，请发起修改申请');
+    const pending = db.prepare("SELECT id FROM score_edit_request WHERE session_id = ? AND status = 'pending'").get(id);
+    if (pending) throw badRequest('已有待同意的修改申请，处理后再继续记分');
     const items = parseItems(db, id, (req.body || {}).items);
     const now = nowLocalIso();
     db.transaction(() => {
@@ -657,7 +703,7 @@ router.post(
   })
 );
 
-// PUT /api/score-sessions/:id/rounds/:roundId { items } —— 计分中修改某一轮
+// PUT /api/score-sessions/:id/rounds/:roundId { items } —— 修改某一轮（需其他在线麻友同意；无其他在线麻友时直接生效）
 router.put(
   '/:id/rounds/:roundId',
   asyncHandler((req, res) => {
@@ -666,23 +712,16 @@ router.put(
     const roundId = parseId(req.params.roundId, 'roundId');
     const session = loadSessionRow(db, id);
     requireMember(db, id, req.user.id);
-    if (session.status !== 'open') throw badRequest('本局已保存，请发起修改申请');
-    const round = db.prepare('SELECT id FROM score_round WHERE id = ? AND session_id = ?').get(roundId, id);
-    if (!round) throw notFound('轮次不存在');
-    const items = parseItems(db, id, (req.body || {}).items);
-    const now = nowLocalIso();
-    db.transaction(() => {
-      db.prepare('DELETE FROM score_round_item WHERE round_id = ?').run(roundId);
-      const ins = db.prepare('INSERT INTO score_round_item (round_id, member_id, amount) VALUES (?, ?, ?)');
-      for (const it of items) ins.run(roundId, it.memberId, it.amount);
-      db.prepare('UPDATE score_round SET updated_at = ? WHERE id = ?').run(now, roundId);
-      db.prepare('UPDATE score_session SET updated_at = ? WHERE id = ?').run(now, id);
-    })();
-    ok(res, buildSessionView(db, loadSessionRow(db, id), req.user.id));
+    const view = createEditRequest(db, session, req.user.id, {
+      action: 'update_round',
+      roundId,
+      items: (req.body || {}).items,
+    });
+    ok(res, view);
   })
 );
 
-// DELETE /api/score-sessions/:id/rounds/:roundId —— 计分中删除一轮
+// DELETE /api/score-sessions/:id/rounds/:roundId —— 删除某一轮（需其他在线麻友同意；无其他在线麻友时直接生效）
 router.delete(
   '/:id/rounds/:roundId',
   asyncHandler((req, res) => {
@@ -691,16 +730,8 @@ router.delete(
     const roundId = parseId(req.params.roundId, 'roundId');
     const session = loadSessionRow(db, id);
     requireMember(db, id, req.user.id);
-    if (session.status !== 'open') throw badRequest('本局已保存，请发起修改申请');
-    const round = db.prepare('SELECT id FROM score_round WHERE id = ? AND session_id = ?').get(roundId, id);
-    if (!round) throw notFound('轮次不存在');
-    const now = nowLocalIso();
-    db.transaction(() => {
-      db.prepare('DELETE FROM score_round WHERE id = ?').run(roundId);
-      renumberRounds(db, id);
-      db.prepare('UPDATE score_session SET updated_at = ? WHERE id = ?').run(now, id);
-    })();
-    ok(res, buildSessionView(db, loadSessionRow(db, id), req.user.id));
+    const view = createEditRequest(db, session, req.user.id, { action: 'delete_round', roundId });
+    ok(res, view);
   })
 );
 
@@ -713,6 +744,8 @@ router.post(
     const session = loadSessionRow(db, id);
     requireMember(db, id, req.user.id);
     if (session.status === 'saved') throw badRequest('本局已保存，请勿重复保存');
+    const pendingEdit = db.prepare("SELECT id FROM score_edit_request WHERE session_id = ? AND status = 'pending'").get(id);
+    if (pendingEdit) throw badRequest('有修改申请待其他麻友同意，处理后再保存');
     const memberCount = db.prepare('SELECT COUNT(*) AS c FROM score_member WHERE session_id = ?').get(id).c;
     if (memberCount < 2) throw badRequest('至少需要 2 位参与者');
     const roundCount = db.prepare('SELECT COUNT(*) AS c FROM score_round WHERE session_id = ?').get(id).c;
@@ -726,7 +759,7 @@ router.post(
   })
 );
 
-// POST /api/score-sessions/:id/edit-requests —— 修改已保存记录（需其他被邀请麻友全部同意）
+// POST /api/score-sessions/:id/edit-requests —— 修改/删除轮次申请（计分中、已保存都需要其他在线麻友全部同意）
 router.post(
   '/:id/edit-requests',
   asyncHandler((req, res) => {
@@ -734,46 +767,8 @@ router.post(
     const id = parseId(req.params.id);
     const session = loadSessionRow(db, id);
     requireMember(db, id, req.user.id);
-    if (session.status !== 'saved') throw badRequest('本局还没保存，请直接修改');
-    const pending = db.prepare("SELECT id FROM score_edit_request WHERE session_id = ? AND status = 'pending'").get(id);
-    if (pending) throw badRequest('已有待同意的修改申请，请等待处理或先撤销');
-    const body = req.body || {};
-    const action = body.action;
-    if (['add_round', 'update_round', 'delete_round'].indexOf(action) < 0) throw badRequest('action 无效');
-
-    let roundId = null;
-    let payload = {};
-    if (action === 'update_round' || action === 'delete_round') {
-      roundId = parseId(body.roundId, 'roundId');
-      const round = db.prepare('SELECT id FROM score_round WHERE id = ? AND session_id = ?').get(roundId, id);
-      if (!round) throw notFound('轮次不存在');
-      if (action === 'delete_round') {
-        const cnt = db.prepare('SELECT COUNT(*) AS c FROM score_round WHERE session_id = ?').get(id).c;
-        if (cnt <= 1) throw badRequest('至少保留一轮计分');
-      }
-    }
-    if (action === 'add_round' || action === 'update_round') {
-      payload = { items: parseItems(db, id, body.items) };
-    }
-
-    const now = nowLocalIso();
-    const approvers = approversForEdit(db, session, req.user.id);
-    db.transaction(() => {
-      const info = db
-        .prepare(
-          `INSERT INTO score_edit_request (session_id, requested_by_user_id, action, round_id, payload, status, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`
-        )
-        .run(id, req.user.id, action, roundId, JSON.stringify(payload), approvers.length ? 'pending' : 'approved', now);
-      const rid = Number(info.lastInsertRowid);
-      const insA = db.prepare("INSERT INTO score_edit_approval (request_id, approver_user_id, status) VALUES (?, ?, 'pending')");
-      for (const uid of approvers) insA.run(rid, uid);
-      if (!approvers.length) {
-        db.prepare('UPDATE score_edit_request SET decided_at = ? WHERE id = ?').run(now, rid);
-        applyEdit(db, session, db.prepare('SELECT * FROM score_edit_request WHERE id = ?').get(rid), now);
-      }
-    })();
-    ok(res, buildSessionView(db, loadSessionRow(db, id), req.user.id));
+    const view = createEditRequest(db, session, req.user.id, req.body || {});
+    ok(res, view);
   })
 );
 

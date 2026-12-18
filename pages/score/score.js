@@ -246,7 +246,7 @@ Page({
       rounds,
       pendingRequests,
       recentRequests,
-      pendingEdit: status === 'saved' && pendingRequests.length > 0,
+      pendingEdit: pendingRequests.length > 0,
       canAddLocal: !!session.isOwner && status === 'open' && rounds.length === 0,
       editingRoundId: 0,
       editingRoundNo: 0
@@ -278,12 +278,12 @@ Page({
   updateSubmitLabel() {
     const d = this.data
     let label = ''
-    if (d.status === 'saved') {
-      if (d.pendingEdit) label = '等待麻友同意中…'
-      else if (d.editingRoundId) label = '申请修改第 ' + d.editingRoundNo + ' 轮'
-      else label = '申请新增一轮'
+    if (d.pendingEdit) {
+      label = '等待麻友同意中…'
+    } else if (d.status === 'saved') {
+      label = d.editingRoundId ? '申请修改第 ' + d.editingRoundNo + ' 轮' : '申请新增一轮'
     } else if (d.editingRoundId) {
-      label = '保存第 ' + d.editingRoundNo + ' 轮修改'
+      label = '申请修改第 ' + d.editingRoundNo + ' 轮'
     } else {
       label = '记为第 ' + (d.rounds.length + 1) + ' 轮'
     }
@@ -350,7 +350,7 @@ Page({
 
   async submitRound() {
     if (this.data.saving) return
-    if (this.data.status === 'saved' && this.data.pendingEdit) {
+    if (this.data.pendingEdit) {
       wx.showToast({ title: '已有待同意的申请，先处理或撤销', icon: 'none' })
       return
     }
@@ -359,20 +359,15 @@ Page({
     const id = this.data.id
     const savedMode = this.data.status === 'saved'
     const editingRoundId = this.data.editingRoundId
-    const editingRoundNo = this.data.editingRoundNo
     const nextNo = this.data.rounds.length + 1
     this.setData({ saving: true })
     try {
-      if (!savedMode) {
-        let s
-        if (editingRoundId) {
-          s = await api.put('/score-sessions/' + id + '/rounds/' + editingRoundId, { items })
-        } else {
-          s = await api.post('/score-sessions/' + id + '/rounds', { items })
-        }
+      // 计分中新增一轮直接记录；修改任何已记录的轮次（计分中/已保存）都走修改申请
+      if (!savedMode && !editingRoundId) {
+        const s = await api.post('/score-sessions/' + id + '/rounds', { items })
         this.applySession(s)
         this.setData({ saving: false })
-        wx.showToast({ title: editingRoundId ? '已保存第 ' + editingRoundNo + ' 轮修改' : '已记录第 ' + nextNo + ' 轮', icon: 'success' })
+        wx.showToast({ title: '已记录第 ' + nextNo + ' 轮', icon: 'success' })
         return
       }
       const body = { action: editingRoundId ? 'update_round' : 'add_round', items }
@@ -381,7 +376,9 @@ Page({
       this.applySession(s)
       this.setData({ saving: false })
       const pending = (s && s.pendingRequests && s.pendingRequests.length) || 0
-      wx.showToast({ title: pending ? '已提交申请，等待麻友同意' : '修改已生效', icon: 'success' })
+      let title = '已提交申请，等待麻友同意'
+      if (!pending) title = editingRoundId ? '修改已生效' : '已新增一轮'
+      wx.showToast({ title, icon: 'success' })
     } catch (err) {
       this.setData({ saving: false })
       wx.showToast({ title: err.message || '操作失败', icon: 'none' })
@@ -392,7 +389,7 @@ Page({
     const rid = Number(e.currentTarget.dataset.id)
     const round = (this.data.rounds || []).find(r => r.id === rid)
     if (!round) return
-    if (this.data.status === 'saved' && this.data.pendingEdit) {
+    if (this.data.pendingEdit) {
       wx.showToast({ title: '已有待同意的申请，先处理或撤销', icon: 'none' })
       return
     }
@@ -414,31 +411,29 @@ Page({
     const rid = Number(e.currentTarget.dataset.id)
     const round = (this.data.rounds || []).find(r => r.id === rid)
     if (!round) return
-    if (this.data.status === 'saved' && this.data.pendingEdit) {
+    if (this.data.pendingEdit) {
       wx.showToast({ title: '已有待同意的申请，先处理或撤销', icon: 'none' })
       return
     }
     const id = this.data.id
     const savedMode = this.data.status === 'saved'
     const ok = await confirmModal({
-      title: savedMode ? '申请删除第 ' + round.roundNo + ' 轮？' : '删除第 ' + round.roundNo + ' 轮？',
-      content: savedMode ? '需要除你之外的所有在线麻友同意后才会生效，生效后战绩会自动同步。' : '删除后后面的轮次会自动重新编号，总分也会同步更新。',
-      confirmText: savedMode ? '申请删除' : '删除',
+      title: '申请删除第 ' + round.roundNo + ' 轮？',
+      content:
+        '需要除你之外的所有在线麻友同意后才会生效，后面的轮次会自动重新编号。' +
+        (savedMode ? '生效后各人战绩会自动同步。' : '只有本地麻友时会立即生效。'),
+      confirmText: '申请删除',
       confirmColor: '#C4453B'
     })
     if (!ok) return
     try {
-      let s
-      if (!savedMode) {
-        s = await api.del('/score-sessions/' + id + '/rounds/' + rid)
-        this.applySession(s)
-        wx.showToast({ title: '已删除第 ' + round.roundNo + ' 轮', icon: 'success' })
-        return
-      }
-      s = await api.post('/score-sessions/' + id + '/edit-requests', { action: 'delete_round', roundId: rid })
+      const s = await api.post('/score-sessions/' + id + '/edit-requests', { action: 'delete_round', roundId: rid })
       this.applySession(s)
       const pending = (s && s.pendingRequests && s.pendingRequests.length) || 0
-      wx.showToast({ title: pending ? '已提交申请，等待麻友同意' : '修改已生效', icon: 'success' })
+      wx.showToast({
+        title: pending ? '已提交申请，等待麻友同意' : '已删除第 ' + round.roundNo + ' 轮',
+        icon: 'success'
+      })
     } catch (err) {
       wx.showToast({ title: err.message || '操作失败', icon: 'none' })
     }
@@ -446,6 +441,10 @@ Page({
 
   async saveSession() {
     if (this.data.saving) return
+    if (this.data.pendingEdit) {
+      wx.showToast({ title: '有修改申请待麻友同意，处理后再保存', icon: 'none' })
+      return
+    }
     const onlineCount = (this.data.members || []).filter(m => m.userId).length || 1
     const ok = await confirmModal({
       title: '保存本局？',

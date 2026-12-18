@@ -13,7 +13,7 @@
           <text>{{status === 'saved' ? '已保存' : '计分中'}}</text>
         </view>
       </view>
-      <view class="sc-sub">{{status === 'saved' ? '修改需其他在线麻友全部同意才生效' : '持续记分，记完点保存为每位参与者写入战绩'}}</view>
+      <view class="sc-sub">{{status === 'saved' ? '修改任意一轮需其他在线麻友全部同意才生效' : '持续记分；修改或删除已记录的轮次需其他在线麻友同意'}}</view>
       <view class="sc-members">
         <view wx:for="{{members}}" wx:key="id" class="sc-m {{item.isMe ? 'me' : ''}}">
           <view class="sc-m-top">
@@ -37,7 +37,7 @@
     <!-- 记分输入 -->
     <view class="f-card sc-input-card">
       <view class="f-label sc-input-head">
-        <text class="sc-input-title">{{editingRoundId ? (status === 'saved' ? '申请修改第 ' + editingRoundNo + ' 轮' : '修改第 ' + editingRoundNo + ' 轮') : (status === 'saved' ? '申请新增一轮' : '记一轮')}}</text>
+        <text class="sc-input-title">{{editingRoundId ? '申请修改第 ' + editingRoundNo + ' 轮' : (status === 'saved' ? '申请新增一轮' : '记一轮')}}</text>
         <text wx:if="{{editingRoundId}}" class="sc-cancel" bindtap="cancelEdit">取消修改</text>
         <text wx:elif="{{status === 'open'}}" class="opt">点右侧切换 赢 / 输</text>
       </view>
@@ -56,8 +56,8 @@
         </view>
       </view>
       <view wx:if="{{sumCls !== 'idle'}}" class="sum-hint {{sumCls}} sc-sum">{{sumCls === 'ok' ? '✓ ' : ''}}{{sumText}}</view>
-      <view wx:if="{{status === 'saved'}}" class="sc-tip">已保存的计分不能直接改：提交后需除你之外的所有在线麻友同意才生效，生效后各人战绩会自动更新。</view>
-      <view wx:if="{{pendingEdit}}" class="sc-tip warn">已有等待麻友同意的修改申请，先处理或撤销后才能继续修改。</view>
+      <view wx:if="{{editingRoundId}}" class="sc-tip">修改已记录的轮次需除你之外的所有在线麻友同意才生效{{status === 'saved' ? '，生效后各人战绩会自动更新' : '，总分也会同步更新'}}。</view>
+      <view wx:if="{{pendingEdit}}" class="sc-tip warn">已有等待麻友同意的修改申请，先处理或撤销后才能继续操作。</view>
       <button class="btn sc-submit-btn" bindtap="submitRound" disabled="{{saving || pendingEdit}}">{{saving ? '处理中…' : submitLabel}}</button>
     </view>
 
@@ -136,10 +136,10 @@
 </view>
 
 <view wx:if="{{!loading && status === 'open'}}" class="savebar sc-savebar">
-  <button class="btn sc-save-btn" bindtap="saveSession" disabled="{{saving}}">保存本局并写入战绩</button>
+  <button class="btn sc-save-btn" bindtap="saveSession" disabled="{{saving || pendingEdit}}">{{pendingEdit ? '等待麻友同意中…' : '保存本局并写入战绩'}}</button>
   <view class="sc-save-hint">
     <view class="sc-save-li"><text class="dot"></text><text>保存后为每位有账号的参与者各写一条战绩</text></view>
-    <view class="sc-save-li"><text class="dot"></text><text>之后修改需其他在线麻友全部同意</text></view>
+    <view class="sc-save-li"><text class="dot"></text><text>修改或删除任意一轮也需其他在线麻友全部同意</text></view>
   </view>
 </view>
 
