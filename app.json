@@ -13,7 +13,11 @@
     "pages/share/share",
     "pages/friend-share/friend-share",
     "pages/friend-view/friend-view",
-    "pages/privacy/privacy"
+    "pages/privacy/privacy",
+    "pages/score-list/score-list",
+    "pages/score-setup/score-setup",
+    "pages/score/score",
+    "pages/score-join/score-join"
   ],
   "window": {
     "navigationBarTextStyle": "black",

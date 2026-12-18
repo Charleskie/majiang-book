@@ -88,3 +88,94 @@ CREATE INDEX IF NOT EXISTS idx_friend_user ON friend (user_id, deleted);
 CREATE INDEX IF NOT EXISTS idx_invite_inviter ON invite (inviter_user_id, status);
 CREATE INDEX IF NOT EXISTS idx_share_owner ON share (owner_user_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_share_recipient_user ON share_recipient (to_user_id, read_at);
+
+-- ==================== 多人多轮计分 ====================
+-- 计分局：发起人选麻友（本地麻友 / 已绑定微信麻友 / 邀请加入的微信好友）后持续记分；
+-- 点击保存后为所有有账号的参与者各写一条战绩；此后修改已保存记录需经其他被邀请麻友全部同意。
+CREATE TABLE IF NOT EXISTS score_session (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  owner_user_id INTEGER NOT NULL REFERENCES user (id),
+  title         TEXT NOT NULL DEFAULT '',
+  status        TEXT NOT NULL DEFAULT 'open',   -- open=计分中 | saved=已保存
+  created_at    TEXT NOT NULL,
+  updated_at    TEXT NOT NULL,
+  saved_at      TEXT
+);
+
+CREATE TABLE IF NOT EXISTS score_member (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id INTEGER NOT NULL REFERENCES score_session (id) ON DELETE CASCADE,
+  user_id    INTEGER,                 -- 小程序用户（发起人 / 已绑定微信麻友 / 邀请加入的麻友）
+  friend_id  INTEGER,                 -- 发起人名下的本地麻友
+  role       TEXT NOT NULL,           -- owner | member | local
+  name       TEXT NOT NULL DEFAULT '',
+  avatar     TEXT NOT NULL DEFAULT '',
+  joined_at  TEXT NOT NULL,
+  UNIQUE (session_id, user_id),
+  UNIQUE (session_id, friend_id)
+);
+
+CREATE TABLE IF NOT EXISTS score_round (
+  id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id         INTEGER NOT NULL REFERENCES score_session (id) ON DELETE CASCADE,
+  round_no           INTEGER NOT NULL,
+  created_by_user_id INTEGER NOT NULL REFERENCES user (id),
+  created_at         TEXT NOT NULL,
+  updated_at         TEXT NOT NULL,
+  UNIQUE (session_id, round_no)
+);
+
+CREATE TABLE IF NOT EXISTS score_round_item (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  round_id  INTEGER NOT NULL REFERENCES score_round (id) ON DELETE CASCADE,
+  member_id INTEGER NOT NULL REFERENCES score_member (id) ON DELETE CASCADE,
+  amount    INTEGER NOT NULL,          -- 分，正赢负输
+  UNIQUE (round_id, member_id)
+);
+
+CREATE TABLE IF NOT EXISTS score_invite (
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  token           TEXT NOT NULL UNIQUE,
+  session_id      INTEGER NOT NULL REFERENCES score_session (id) ON DELETE CASCADE,
+  inviter_user_id INTEGER NOT NULL REFERENCES user (id),
+  created_at      TEXT NOT NULL,
+  expires_at      TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS score_edit_request (
+  id                   INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id           INTEGER NOT NULL REFERENCES score_session (id) ON DELETE CASCADE,
+  requested_by_user_id INTEGER NOT NULL REFERENCES user (id),
+  action               TEXT NOT NULL,           -- add_round | update_round | delete_round
+  round_id             INTEGER,                 -- 目标轮次（add_round 为空）
+  payload              TEXT NOT NULL DEFAULT '{}',
+  status               TEXT NOT NULL DEFAULT 'pending',  -- pending | approved | rejected | cancelled
+  created_at           TEXT NOT NULL,
+  decided_at           TEXT
+);
+
+CREATE TABLE IF NOT EXISTS score_edit_approval (
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  request_id       INTEGER NOT NULL REFERENCES score_edit_request (id) ON DELETE CASCADE,
+  approver_user_id INTEGER NOT NULL REFERENCES user (id),
+  status           TEXT NOT NULL DEFAULT 'pending',   -- pending | approved | rejected
+  decided_at       TEXT,
+  UNIQUE (request_id, approver_user_id)
+);
+
+-- 保存计分时生成的战绩映射：每个有账号的参与者一条 game
+CREATE TABLE IF NOT EXISTS score_session_game (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id INTEGER NOT NULL REFERENCES score_session (id) ON DELETE CASCADE,
+  user_id    INTEGER NOT NULL REFERENCES user (id),
+  game_id    INTEGER NOT NULL REFERENCES game (id),
+  created_at TEXT NOT NULL,
+  UNIQUE (session_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_score_member_session ON score_member (session_id);
+CREATE INDEX IF NOT EXISTS idx_score_member_user ON score_member (user_id);
+CREATE INDEX IF NOT EXISTS idx_score_round_session ON score_round (session_id, round_no);
+CREATE INDEX IF NOT EXISTS idx_score_invite_session ON score_invite (session_id);
+CREATE INDEX IF NOT EXISTS idx_score_edit_session ON score_edit_request (session_id, status);
+CREATE INDEX IF NOT EXISTS idx_score_game_session ON score_session_game (session_id);

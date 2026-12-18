@@ -22,6 +22,9 @@ router.use('/invites', authRequired, require('./invites'));
 // 麻友战绩共享：开关 + 已绑定麻友之间互看单天/单周/单月战绩（需对方开启）
 router.use('/friend-share', authRequired, require('./friendShare'));
 router.use('/games', authRequired, require('./games'));
+// 多人多轮协作计分：/score-sessions 管理计分局，/score-invites 处理扫码/转发加入
+router.use('/score-sessions', authRequired, require('./scoreSessions'));
+router.use('/score-invites', authRequired, require('./scoreInvites'));
 router.use('/stats', authRequired, require('./stats'));
 // 战绩分享：/shares 内除 GET /shares/:token（凭专属 token 公开只读）外，其余路由自带 authRequired
 router.use('/shares', require('./shares'));

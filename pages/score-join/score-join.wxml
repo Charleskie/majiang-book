@@ -1,0 +1,74 @@
+<view class="inv-page">
+  <view wx:if="{{loading}}" class="card loading">加载中…</view>
+
+  <view wx:elif="{{error}}" class="inv-card">
+    <view class="inv-emoji">🀄</view>
+    <view class="inv-title">邀请打不开</view>
+    <view class="inv-sub">{{error}}</view>
+    <view class="inv-actions">
+      <button class="btn" bindtap="goHome">去首页</button>
+    </view>
+  </view>
+
+  <view wx:else class="inv-card">
+    <view class="inv-av-wrap">
+      <image wx:if="{{inviterAvatarUrl}}" class="inv-av" src="{{inviterAvatarUrl}}" mode="aspectFill" />
+      <view wx:else class="inv-av" style="{{inviterAvatarBg}}">{{inviterAvatarText}}</view>
+    </view>
+    <view class="inv-from">{{inviterName}} 邀请你加入计分局</view>
+    <view class="inv-title">{{title || '一起记分'}}</view>
+
+    <view class="scj-members">
+      <view wx:for="{{members}}" wx:key="id" class="scj-m">
+        <view class="scj-av">
+          <image wx:if="{{item.avatarUrl}}" class="scj-av-img" src="{{item.avatarUrl}}" mode="aspectFill" />
+          <text wx:else style="{{item.avatarBg}}">{{item.avatarText}}</text>
+        </view>
+        <text class="scj-nm">{{item.name}}</text>
+      </view>
+    </view>
+    <view class="scj-count">已有 {{memberCount}} / {{maxMembers}} 人</view>
+
+    <block wx:if="{{state === 'joinable'}}">
+      <view class="inv-sub">同意后会加入这一局，局里每个人记的每轮输赢都会同步给你；保存时每位有账号的参与者都会自动获得一条战绩。</view>
+      <view class="inv-actions">
+        <button class="btn" bindtap="accept" disabled="{{responding}}">{{responding ? '加入中…' : '同意加入'}}</button>
+      </view>
+      <view class="inv-tip">邀请 7 天内有效，请在保存本局前加入</view>
+    </block>
+
+    <block wx:elif="{{state === 'joined'}}">
+      <view class="inv-state ok">✓ 你已经在本局中</view>
+      <view class="inv-sub">可以直接进入计分局开始记分。</view>
+      <view class="inv-actions">
+        <button class="btn" bindtap="enter">进入计分局</button>
+      </view>
+    </block>
+
+    <block wx:elif="{{state === 'saved'}}">
+      <view class="inv-state">本局已保存</view>
+      <view class="inv-sub">已经保存的计分局不能再加入新成员了。</view>
+      <view class="inv-actions">
+        <button class="btn ghost" bindtap="goHome">去首页</button>
+        <button class="btn" bindtap="goList">我的计分局</button>
+      </view>
+    </block>
+
+    <block wx:elif="{{state === 'expired'}}">
+      <view class="inv-state">邀请已过期</view>
+      <view class="inv-sub">邀请只有 7 天有效期，请让 {{inviterName}} 重新生成一个邀请。</view>
+    </block>
+
+    <block wx:elif="{{state === 'full'}}">
+      <view class="inv-state">人数已满</view>
+      <view class="inv-sub">本局参与人数已达上限（{{maxMembers}} 人），无法再加入。</view>
+    </block>
+
+    <block wx:else>
+      <view class="inv-state">暂时无法加入</view>
+      <view class="inv-actions">
+        <button class="btn ghost" bindtap="goHome">去首页</button>
+      </view>
+    </block>
+  </view>
+</view>

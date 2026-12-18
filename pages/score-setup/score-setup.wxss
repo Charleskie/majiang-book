@@ -1,0 +1,16 @@
+.sc-setup-tip {
+  font-size: 23rpx;
+  color: var(--ink3);
+  line-height: 1.65;
+  margin-top: 18rpx;
+}
+.sc-linked {
+  font-size: 19rpx;
+  color: #0E6B45;
+  background: #EAF5EE;
+  border-radius: 8rpx;
+  padding: 2rpx 10rpx;
+  margin-left: 10rpx;
+  line-height: 1.4;
+}
+.chip .av { overflow: hidden; }

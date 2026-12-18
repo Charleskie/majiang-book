@@ -1,0 +1,49 @@
+<view class="form-pad">
+  <view wx:if="{{error}}" class="sum-hint warn" style="margin-bottom:18rpx" bindtap="load">{{error}}，点此重试</view>
+
+  <view class="f-card">
+    <view class="f-label">牌局名称 <text class="opt">可选</text></view>
+    <input class="f-input" maxlength="60" placeholder="比如 周五牌局" value="{{title}}" bindinput="onTitle" />
+    <view class="sc-setup-tip">你（发起人）会自动加入本局。选好麻友后开始计分，每记一轮都会持续累计；点击保存后，每位有账号的参与者都会自动获得一条战绩。</view>
+  </view>
+
+  <view class="f-card">
+    <view class="f-label">
+      <text>选择麻友</text>
+      <text class="opt">{{selectedCount}} 人已选 · 含自己最多 8 人</text>
+    </view>
+    <view wx:if="{{loading}}" class="invite-loading">加载麻友中…</view>
+    <view wx:else class="chips">
+      <view wx:for="{{friends}}" wx:key="id" class="chip {{item.selected ? 'on' : ''}}" data-id="{{item.id}}" bindtap="toggle">
+        <image wx:if="{{item.avatarUrl}}" class="av" src="{{item.avatarUrl}}" mode="aspectFill" />
+        <text wx:else class="av" style="{{item.avatarBg}}">{{item.avatarText}}</text>
+        <text>{{item.name}}</text>
+        <text wx:if="{{item.linked}}" class="sc-linked">微信</text>
+        <text wx:if="{{item.selected}}" class="tick">✓</text>
+      </view>
+      <view class="chip add" bindtap="openAddSheet">+ 添加自己的麻友</view>
+    </view>
+    <view wx:if="{{!loading && !friends.length}}" class="linked-tip">还没有麻友？点上面「添加自己的麻友」手动新增，或点底部「邀请微信麻友」转发 / 扫码邀请。</view>
+  </view>
+</view>
+
+<view class="savebar">
+  <button class="btn" bindtap="start" disabled="{{creating}}">{{creating ? '创建中…' : '开始计分'}}</button>
+  <button class="btn ghost" bindtap="inviteAndCreate" disabled="{{creating}}">邀请微信麻友（转发 / 扫码加入）</button>
+</view>
+
+<!-- 新增自己的麻友弹层 -->
+<view wx:if="{{sheetShow}}" class="sheet-mask" bindtap="closeSheet">
+  <view class="sheet" catchtap="noop">
+    <view class="h3">新增麻友</view>
+    <view class="f-label">昵称</view>
+    <input class="f-input" maxlength="20" placeholder="比如 老王" value="{{sheetName}}" bindinput="onSheetName" />
+    <view class="f-label">头像</view>
+    <view class="emoji-pick">
+      <view wx:for="{{emojiList}}" wx:key="*this" class="e {{sheetAvatar === item ? 'on' : ''}}" data-v="{{item}}" bindtap="pickEmoji">{{item}}</view>
+    </view>
+    <view class="sheet-actions">
+      <button class="btn" bindtap="saveFriend" disabled="{{savingFriend}}">{{savingFriend ? '保存中…' : '保存并选中'}}</button>
+    </view>
+  </view>
+</view>

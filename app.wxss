@@ -1012,3 +1012,30 @@ image {
 .invite-loading { font-size: 24rpx; color: var(--ink3); text-align: center; padding: 48rpx 0 12rpx; }
 .invite-error { font-size: 24rpx; color: var(--lose); background: #FCF0EE; border-radius: 18rpx; padding: 20rpx 24rpx; margin-top: 24rpx; line-height: 1.6; }
 .invite-alt { text-align: center; font-size: 23rpx; color: var(--green); margin-top: 34rpx; padding: 12rpx 0; }
+
+/* ---------- 首页多人计分入口 ---------- */
+.score-entry {
+  display: flex;
+  align-items: center;
+  margin: 0 32rpx 8rpx;
+  padding: 26rpx 30rpx;
+  background: #fff;
+  border-radius: 32rpx;
+}
+.score-entry:active { background: #FAF8F2; }
+.score-entry .se-ico {
+  width: 68rpx;
+  height: 68rpx;
+  border-radius: 20rpx;
+  background: #F5F2E9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 34rpx;
+  margin-right: 22rpx;
+  flex: none;
+}
+.score-entry .se-main { flex: 1; min-width: 0; }
+.score-entry .se-t { font-size: 29rpx; font-weight: 600; color: var(--ink); }
+.score-entry .se-s { font-size: 22rpx; color: var(--ink3); margin-top: 4rpx; }
+.score-entry .se-chev { font-size: 34rpx; color: #C9CFC9; margin-left: 12rpx; }

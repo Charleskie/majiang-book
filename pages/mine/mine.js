@@ -114,6 +114,10 @@ Page({
     wx.navigateTo({ url: '/pages/friend-share/friend-share' })
   },
 
+  goScore() {
+    wx.navigateTo({ url: '/pages/score-list/score-list' })
+  },
+
   about() {
     wx.showToast({ title: '来一局麻 v1', icon: 'none' })
   },

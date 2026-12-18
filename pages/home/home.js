@@ -83,6 +83,9 @@ Page({
   goRecord() {
     wx.navigateTo({ url: '/pages/record/record' })
   },
+  goScore() {
+    wx.navigateTo({ url: '/pages/score-list/score-list' })
+  },
   goCalendar() {
     wx.switchTab({ url: '/pages/calendar/calendar' })
   },

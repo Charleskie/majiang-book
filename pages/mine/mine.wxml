@@ -40,6 +40,11 @@
       <view class="grow">麻友战绩共享<text class="s">{{friendShareOn ? '已对指定麻友开启 · 点击管理' : '未开启 · 可对指定麻友开启'}}</text></view>
       <text class="chev">›</text>
     </view>
+    <view class="li-row" bindtap="goScore">
+      <text class="ico">🧮</text>
+      <view class="grow">多人计分<text class="s">选麻友开一局，多轮计分并自动写入战绩</text></view>
+      <text class="chev">›</text>
+    </view>
   </view>
 
   <view class="sec-head">
