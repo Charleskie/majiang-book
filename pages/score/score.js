@@ -175,8 +175,24 @@ Page({
 
   applySession(s) {
     const session = s || {}
+    const rawRounds = session.rounds || []
+    // 个人战绩：按本局已记录的轮次统计赢/输次数与胜率（金额为 0 的轮次不计入胜率分母）
+    const statMap = {}
+    rawRounds.forEach(r => {
+      (r.items || []).forEach(it => {
+        const st = statMap[it.memberId] || (statMap[it.memberId] = { win: 0, lose: 0 })
+        if (it.amount > 0) st.win += 1
+        else if (it.amount < 0) st.lose += 1
+      })
+    })
     const members = (session.members || []).map(m => {
       const af = avatarFields(m.avatar, '🐼')
+      const st = statMap[m.id] || { win: 0, lose: 0 }
+      const decided = st.win + st.lose
+      let statsText = '暂无对局'
+      if (rawRounds.length) {
+        statsText = st.win + '胜 ' + st.lose + '负 · 胜率 ' + (decided ? Math.round((st.win / decided) * 100) + '%' : '—')
+      }
       return {
         id: m.id,
         role: m.role,
@@ -186,6 +202,7 @@ Page({
         total: m.total,
         totalText: fmt.signed(m.total),
         totalTone: fmt.tone(m.total),
+        statsText,
         isMe: !!m.isMe,
         avatarUrl: af.avatarUrl,
         avatarText: af.avatarText,
@@ -195,30 +212,23 @@ Page({
     const byId = {}
     members.forEach(m => { byId[m.id] = m })
 
-    const rounds = (session.rounds || []).map(r => {
-      const items = (r.items || []).map(it => {
-        const m = byId[it.memberId] || {}
-        return {
-          memberId: it.memberId,
-          name: m.name || '成员',
-          amount: it.amount,
-          amountText: fmt.signed(it.amount),
-          tone: fmt.tone(it.amount)
-        }
-      })
-      // 两列对齐：把明细按每行 2 条拆好，奇数时补空位，避免名字长短影响金额对齐
-      const pairs = []
-      for (let i = 0; i < items.length; i += 2) {
-        pairs.push({
-          key: i,
-          cells: [
-            items[i],
-            items[i + 1] || { memberId: 0, empty: true, name: '', amount: 0, amountText: '', tone: 'zero' }
-          ]
+    // 记录按时间倒序展示：最新一轮排在最前面
+    const rounds = rawRounds
+      .map(r => ({
+        id: r.id,
+        roundNo: r.roundNo,
+        items: (r.items || []).map(it => {
+          const m = byId[it.memberId] || {}
+          return {
+            memberId: it.memberId,
+            name: m.name || '成员',
+            amount: it.amount,
+            amountText: fmt.signed(it.amount),
+            tone: fmt.tone(it.amount)
+          }
         })
-      }
-      return { id: r.id, roundNo: r.roundNo, items, pairs }
-    })
+      }))
+      .sort((a, b) => (b.roundNo - a.roundNo) || (b.id - a.id))
 
     const pendingRequests = (session.pendingRequests || []).map(r => decReq(r, byId))
     const recentRequests = (session.recentRequests || []).map(r => decReq(r, byId))

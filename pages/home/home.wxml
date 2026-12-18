@@ -18,18 +18,21 @@
   </view>
 </view>
 
-<button class="btn-record" bindtap="goRecord">
-  <text class="plus">+</text>
-  <text>记一场</text>
-</button>
-
-<view class="score-entry" bindtap="goScore">
-  <text class="se-ico">🧮</text>
-  <view class="se-main">
-    <view class="se-t">多人计分</view>
-    <view class="se-s">邀麻友一起多轮记分，保存自动写战绩</view>
+<view class="home-acts">
+  <view class="home-act" bindtap="goRecord">
+    <view class="act-ico plus">＋</view>
+    <view class="act-main">
+      <view class="act-t">记一场</view>
+      <view class="act-s">记一笔输赢</view>
+    </view>
   </view>
-  <text class="se-chev">›</text>
+  <view class="home-act" bindtap="goScore">
+    <view class="act-ico">🧮</view>
+    <view class="act-main">
+      <view class="act-t">多人计分</view>
+      <view class="act-s">邀麻友多轮记分</view>
+    </view>
+  </view>
 </view>
 
 <view class="pad">
@@ -59,7 +62,7 @@
     </view>
     <view wx:if="{{!recent.length}}" class="empty">
       <text class="big">🀄</text>
-      还没有记录，点上面按钮记第一场
+      还没有记录，点上面「记一场」记第一场
     </view>
   </view>
 

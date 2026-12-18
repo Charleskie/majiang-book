@@ -15,17 +15,20 @@
       </view>
       <view class="sc-sub">{{status === 'saved' ? '修改需其他在线麻友全部同意才生效' : '持续记分，记完点保存为每位参与者写入战绩'}}</view>
       <view class="sc-members">
-        <view wx:for="{{members}}" wx:key="id" class="sc-m">
-          <view class="sc-m-av">
-            <image wx:if="{{item.avatarUrl}}" class="sc-m-av-img" src="{{item.avatarUrl}}" mode="aspectFill" />
-            <text wx:else style="{{item.avatarBg}}">{{item.avatarText}}</text>
+        <view wx:for="{{members}}" wx:key="id" class="sc-m {{item.isMe ? 'me' : ''}}">
+          <view class="sc-m-top">
+            <view class="sc-m-av">
+              <image wx:if="{{item.avatarUrl}}" class="sc-m-av-img" src="{{item.avatarUrl}}" mode="aspectFill" />
+              <text wx:else style="{{item.avatarBg}}">{{item.avatarText}}</text>
+            </view>
+            <view class="sc-m-nm">
+              <text class="sc-m-name">{{item.name}}</text>
+              <text wx:if="{{item.isMe}}" class="sc-m-tag me">我</text>
+              <text wx:elif="{{item.role === 'owner'}}" class="sc-m-tag">发起人</text>
+            </view>
+            <view class="sc-m-total amount {{item.totalTone}}">{{item.totalText}}</view>
           </view>
-          <view class="sc-m-nm">
-            <text class="sc-m-name">{{item.name}}</text>
-            <text wx:if="{{item.isMe}}" class="sc-m-tag me">我</text>
-            <text wx:if="{{item.role === 'owner'}}" class="sc-m-tag">发起人</text>
-          </view>
-          <view class="sc-m-total amount {{item.totalTone}}">{{item.totalText}}</view>
+          <view class="sc-m-stats">{{item.statsText}}</view>
         </view>
       </view>
       <button wx:if="{{status === 'open'}}" class="btn sc-invite-btn" bindtap="openInvite">＋ 邀请麻友加入 / 扫码</button>
@@ -58,27 +61,25 @@
       <button class="btn sc-submit-btn" bindtap="submitRound" disabled="{{saving || pendingEdit}}">{{saving ? '处理中…' : submitLabel}}</button>
     </view>
 
-    <!-- 轮次列表 -->
+    <!-- 轮次列表：按时间倒序（最新一轮在前），两列并排展示 -->
     <view class="sec-head sc-sec">
       <text class="t">每轮计分记录</text>
-      <text class="sc-sec-count">共 {{rounds.length}} 轮</text>
+      <text class="sc-sec-count">共 {{rounds.length}} 轮{{rounds.length > 1 ? ' · 最新在前' : ''}}</text>
     </view>
     <view wx:if="{{!rounds.length}}" class="card empty" style="padding:56rpx 0">还没有计分记录，先记第一轮</view>
-    <view wx:for="{{rounds}}" wx:key="id" class="card sc-round {{editingRoundId === item.id ? 'editing' : ''}}">
-      <view class="sc-round-top">
-        <text class="sc-round-no">第 {{item.roundNo}} 轮</text>
-        <view class="sc-round-acts">
-          <view class="sc-act" data-id="{{item.id}}" bindtap="editRound">修改</view>
-          <view class="sc-act danger" data-id="{{item.id}}" bindtap="deleteRound">删除</view>
+    <view wx:else class="sc-round-grid">
+      <view wx:for="{{rounds}}" wx:key="id" class="card sc-round {{editingRoundId === item.id ? 'editing' : ''}}">
+        <view class="sc-round-top">
+          <text class="sc-round-no">第 {{item.roundNo}} 轮</text>
+          <view class="sc-round-acts">
+            <view class="sc-act" data-id="{{item.id}}" bindtap="editRound">修改</view>
+            <view class="sc-act danger" data-id="{{item.id}}" bindtap="deleteRound">删除</view>
+          </view>
         </view>
-      </view>
-      <view class="sc-round-items">
-        <view wx:for="{{item.pairs}}" wx:for-item="pair" wx:key="key" class="sc-pair">
-          <view wx:for="{{pair.cells}}" wx:for-item="it" wx:for-index="ci" wx:key="memberId" class="sc-ri {{it.empty ? 'ph' : ''}}">
-            <block wx:if="{{!it.empty}}">
-              <text class="sc-ri-nm">{{it.name}}</text>
-              <text class="sc-ri-amt amount {{it.tone}}">{{it.amountText}}</text>
-            </block>
+        <view class="sc-round-items">
+          <view wx:for="{{item.items}}" wx:for-item="it" wx:key="memberId" class="sc-ri">
+            <text class="sc-ri-nm">{{it.name}}</text>
+            <text class="sc-ri-amt amount {{it.tone}}">{{it.amountText}}</text>
           </view>
         </view>
       </view>

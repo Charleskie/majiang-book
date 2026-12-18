@@ -154,42 +154,6 @@ image {
 .netcard .val.zero { color: #fff; }
 .netcard .sub { font-size: 23rpx; color: rgba(255, 255, 255, 0.62); }
 
-.btn-record {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 20rpx;
-  margin: 36rpx 32rpx 12rpx;
-  height: 116rpx;
-  border-radius: 36rpx;
-  border: none;
-  background: linear-gradient(135deg, #12935F, #0B4A31);
-  color: #fff;
-  font-size: 34rpx;
-  font-weight: 700;
-  letter-spacing: 1rpx;
-  box-shadow: 0 20rpx 48rpx rgba(11, 74, 49, 0.3);
-}
-.btn-record::after { border: none; }
-.btn-record.btn-record {
-  width: calc(100% - 64rpx);
-  margin-left: 32rpx;
-  margin-right: 32rpx;
-}
-.btn-record .plus {
-  width: 48rpx;
-  height: 48rpx;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.16);
-  border: 1rpx solid rgba(255, 255, 255, 0.28);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 32rpx;
-  font-weight: 500;
-  line-height: 1;
-}
-
 .g-row {
   display: flex;
   align-items: center;
@@ -1013,29 +977,53 @@ image {
 .invite-error { font-size: 24rpx; color: var(--lose); background: #FCF0EE; border-radius: 18rpx; padding: 20rpx 24rpx; margin-top: 24rpx; line-height: 1.6; }
 .invite-alt { text-align: center; font-size: 23rpx; color: var(--green); margin-top: 34rpx; padding: 12rpx 0; }
 
-/* ---------- 首页多人计分入口 ---------- */
-.score-entry {
+/* ---------- 首页双入口：记一场 / 多人计分（同级） ---------- */
+.home-acts {
+  display: flex;
+  margin: 32rpx 32rpx 8rpx;
+}
+.home-act {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
-  margin: 0 32rpx 8rpx;
-  padding: 26rpx 30rpx;
+  padding: 26rpx 24rpx;
   background: #fff;
   border-radius: 32rpx;
 }
-.score-entry:active { background: #FAF8F2; }
-.score-entry .se-ico {
+.home-act + .home-act { margin-left: 20rpx; }
+.home-act:active { background: #FAF8F2; }
+.home-act .act-ico {
   width: 68rpx;
   height: 68rpx;
   border-radius: 20rpx;
   background: #F5F2E9;
+  flex: none;
+  margin-right: 16rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 34rpx;
-  margin-right: 22rpx;
-  flex: none;
 }
-.score-entry .se-main { flex: 1; min-width: 0; }
-.score-entry .se-t { font-size: 29rpx; font-weight: 600; color: var(--ink); }
-.score-entry .se-s { font-size: 22rpx; color: var(--ink3); margin-top: 4rpx; }
-.score-entry .se-chev { font-size: 34rpx; color: #C9CFC9; margin-left: 12rpx; }
+.home-act .act-ico.plus {
+  background: #E9F3EC;
+  color: var(--green);
+  font-size: 42rpx;
+  font-weight: 600;
+  line-height: 1;
+}
+.home-act .act-main { flex: 1; min-width: 0; }
+.home-act .act-t {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.3;
+}
+.home-act .act-s {
+  font-size: 21rpx;
+  color: var(--ink3);
+  margin-top: 4rpx;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

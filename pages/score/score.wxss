@@ -83,29 +83,39 @@
 }
 
 .sc-members {
-  margin-top: 22rpx;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin-top: 20rpx;
 }
 .sc-m {
+  width: calc(50% - 7rpx);
+  margin-bottom: 12rpx;
+  padding: 14rpx 14rpx 12rpx;
+  border-radius: 24rpx;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1rpx solid rgba(255, 255, 255, 0.08);
+}
+.sc-m.me {
+  background: rgba(123, 224, 180, 0.1);
+  border-color: rgba(123, 224, 180, 0.28);
+}
+.sc-m-top {
   display: flex;
   align-items: center;
-  padding: 13rpx 0;
-  border-top: 1rpx solid rgba(255, 255, 255, 0.09);
-}
-.sc-m:first-child {
-  border-top: none;
 }
 .sc-m-av {
-  width: 58rpx;
-  height: 58rpx;
+  width: 40rpx;
+  height: 40rpx;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.16);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 30rpx;
+  font-size: 22rpx;
   overflow: hidden;
   flex: none;
-  margin-right: 18rpx;
+  margin-right: 8rpx;
 }
 .sc-m-av-img {
   width: 100%;
@@ -116,23 +126,24 @@
   min-width: 0;
   display: flex;
   align-items: center;
+  margin-right: 6rpx;
 }
 .sc-m-name {
-  font-size: 29rpx;
-  font-weight: 500;
-  margin-right: 10rpx;
-  max-width: 300rpx;
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 25rpx;
+  font-weight: 600;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  margin-right: 6rpx;
 }
 .sc-m-tag {
   flex: none;
-  font-size: 18rpx;
+  font-size: 17rpx;
   line-height: 1;
-  border-radius: 8rpx;
-  padding: 6rpx 10rpx;
-  margin-right: 8rpx;
+  border-radius: 7rpx;
+  padding: 4rpx 7rpx;
   background: rgba(255, 255, 255, 0.13);
   color: rgba(255, 255, 255, 0.78);
 }
@@ -142,8 +153,7 @@
 }
 .sc-m-total {
   flex: none;
-  margin-left: 16rpx;
-  font-size: 33rpx;
+  font-size: 30rpx;
   letter-spacing: 0;
   color: #fff;
 }
@@ -155,6 +165,15 @@
 }
 .sc-m-total.zero {
   color: rgba(255, 255, 255, 0.72);
+}
+.sc-m-stats {
+  margin-top: 8rpx;
+  font-size: 20rpx;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.66);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sc-invite-btn.btn.sc-invite-btn {
@@ -332,17 +351,23 @@
   font-weight: 700;
 }
 .sc-sec-count {
-  font-size: 22rpx;
+  font-size: 21rpx;
   color: var(--ink2);
   background: #EAE6DA;
   border-radius: 999rpx;
-  padding: 6rpx 18rpx;
+  padding: 6rpx 16rpx;
   line-height: 1.4;
 }
+.sc-round-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
 .sc-round {
-  padding: 22rpx 26rpx 20rpx;
+  width: calc(50% - 8rpx);
+  padding: 18rpx 18rpx 12rpx;
   margin-bottom: 16rpx;
-  border-radius: 32rpx;
+  border-radius: 28rpx;
 }
 .sc-round.editing {
   box-shadow: 0 0 0 3rpx rgba(14, 107, 69, 0.32);
@@ -353,12 +378,12 @@
   justify-content: space-between;
 }
 .sc-round-no {
-  font-size: 24rpx;
+  font-size: 21rpx;
   font-weight: 600;
   color: var(--ink2);
   background: #F1EEE4;
-  border-radius: 12rpx;
-  padding: 6rpx 16rpx;
+  border-radius: 10rpx;
+  padding: 5rpx 12rpx;
   line-height: 1.4;
 }
 .sc-round-acts {
@@ -366,14 +391,14 @@
   align-items: center;
 }
 .sc-act {
-  font-size: 23rpx;
+  font-size: 21rpx;
   font-weight: 500;
   line-height: 1.4;
   color: var(--green);
   background: #EDF4EF;
   border-radius: 999rpx;
-  padding: 8rpx 22rpx;
-  margin-left: 12rpx;
+  padding: 5rpx 13rpx;
+  margin-left: 8rpx;
 }
 .sc-act:active {
   opacity: 0.7;
@@ -383,36 +408,30 @@
   background: #FBEDEA;
 }
 .sc-round-items {
-  margin-top: 14rpx;
-  padding-top: 6rpx;
+  margin-top: 12rpx;
+  padding-top: 4rpx;
   border-top: 1rpx solid #F2EFE6;
 }
-.sc-pair {
-  display: flex;
-  align-items: center;
-}
 .sc-ri {
-  flex: 1;
-  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10rpx 0;
+  padding: 8rpx 0;
 }
 .sc-ri + .sc-ri {
-  margin-left: 36rpx;
+  border-top: 1rpx solid #F7F4EE;
 }
 .sc-ri-nm {
-  font-size: 25rpx;
+  font-size: 23rpx;
   color: var(--ink2);
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  margin-right: 12rpx;
+  margin-right: 10rpx;
 }
 .sc-ri-amt {
   flex: none;
-  font-size: 28rpx;
+  font-size: 25rpx;
 }
 
 /* ---------- 修改申请 ---------- */
