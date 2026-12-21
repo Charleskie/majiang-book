@@ -22,14 +22,14 @@
   "window": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "来一局麻",
-    "navigationBarBackgroundColor": "#F3F0E8",
-    "backgroundColor": "#F3F0E8",
-    "backgroundColorTop": "#F3F0E8",
-    "backgroundColorBottom": "#F3F0E8"
+    "navigationBarBackgroundColor": "#F7F7F2",
+    "backgroundColor": "#F7F7F2",
+    "backgroundColorTop": "#F7F7F2",
+    "backgroundColorBottom": "#F7F7F2"
   },
   "tabBar": {
-    "color": "#9BA49D",
-    "selectedColor": "#0E6B45",
+    "color": "#74817A",
+    "selectedColor": "#155442",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [

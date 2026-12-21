@@ -1,1 +1,4 @@
-/* 报表样式在 app.wxss */
+.segmented { margin-bottom: 8rpx; }
+.period-nav .pl { padding: 18rpx 0; }
+.pl .arrow { transform: rotate(135deg); margin: 0 0 8rpx 16rpx; }
+.reset { padding: 8rpx 0 24rpx; margin-top: -16rpx; font-size: 26rpx; text-align: center; color: var(--green); }

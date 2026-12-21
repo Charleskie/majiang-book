@@ -3,6 +3,8 @@ const api = require('../../utils/api')
 const share = require('../../utils/share')
 const avatarUtil = require('../../utils/avatar')
 
+const view = require('../../utils/summary')
+
 const PERIOD_NAMES = { day: '单日', week: '单周', month: '单月' }
 
 function periodName(period) {
@@ -13,15 +15,10 @@ function normalizePeriod(p) {
   return PERIOD_NAMES[p] ? p : 'day'
 }
 
-function rangeLabelOf(period, range) {
-  const r = range || {}
-  if (period === 'day') return fmt.mdwCN(r.from)
-  if (period === 'week') return fmt.mdCN(r.from) + ' - ' + fmt.mdCN(r.to)
-  return fmt.monthCN(String(r.from || '').slice(0, 7))
-}
-
 Page({
   onShareAppMessage: share.onShareAppMessage,
+  selectPoint: view.selectPoint,
+  toggleRank: view.toggleRank,
 
   data: {
     friendId: 0,
@@ -58,7 +55,7 @@ Page({
       period,
       date,
       periodName: periodName(period),
-      rangeLabel: rangeLabelOf(period, range)
+      rangeLabel: fmt.periodLabel(period, range)
     })
     await this.load()
   },
@@ -69,6 +66,7 @@ Page({
   },
 
   async load() {
+    const request = this._request = (this._request || 0) + 1
     if (!this.data.friendId) {
       this.setData({ loading: false, error: '麻友不存在' })
       return
@@ -86,9 +84,11 @@ Page({
           '&date=' +
           encodeURIComponent(date)
       )
+      if (request !== this._request) return
       this.apply(d)
       this._loadedOnce = true
     } catch (err) {
+      if (request !== this._request) return
       this.setData({ loading: false, error: err.message || '加载失败' })
     }
   },
@@ -105,79 +105,20 @@ Page({
         ? data.range
         : fmt.periodRange(period, data.anchorDate || this.data.date)
     const pName = periodName(period)
-    const s = data.summary || {}
-
-    const rawTrend = data.trend || []
-    const maxAbs = Math.max.apply(null, rawTrend.map(t => Math.abs(t.net)).concat([1]))
-    const trend = rawTrend.map(t => ({
-      label: t.label,
-      net: t.net,
-      tone: t.net > 0 ? 'pos' : 'neg',
-      h: t.net === 0 ? 0 : Math.max(3, Math.round((Math.abs(t.net) / maxAbs) * 48))
-    }))
-
-    const rankCount = (data.friends || []).map(f => ({
-      name: f.name,
-      initial: String(f.name || '?').slice(0, 1),
-      count: f.count,
-      myNetText: fmt.signed(f.myNet),
-      tone: fmt.tone(f.myNet)
-    }))
-    const rankWin = rankCount
-      .filter(f => f.myNetText.indexOf('+') === 0)
-      .sort((a, b) => Number(b.myNetText.replace('+', '')) - Number(a.myNetText.replace('+', '')))
-
-    const games = (data.games || []).map((g, idx) => {
-      const t = fmt.splitPlayedAt(g.playedAt)
-      const playersText = (g.players || [])
-        .map(p => p.name + (p.amount == null ? '' : ' ' + fmt.signed(p.amount)))
-        .join(' · ')
-      return {
-        key: idx,
-        time: t.time,
-        dateLabel: fmt.mdwCN(t.date),
-        location: g.location || '',
-        remark: g.remark || '',
-        myText: fmt.signed(g.myAmount),
-        myTone: fmt.tone(g.myAmount),
-        playersText: playersText || '未记录参与麻友'
-      }
-    })
-
-    this.setData({
+    this.setData(Object.assign(view.sharedPeriod(data, period), {
       loading: false,
       error: '',
       period,
       date: data.anchorDate || this.data.date,
       periodName: pName,
-      rangeLabel: rangeLabelOf(period, range),
+      rangeLabel: fmt.periodLabel(period, range),
       trendTitle: '每日净输赢',
       ownerName: String(owner.nickname || '').trim() || '微信用户',
       avatarUrl: av.avatarUrl,
-      avatarText: av.avatarText || '🀄',
+      avatarText: av.avatarText,
       avatarBg: av.avatarBg,
-      summary: {
-        netText: fmt.signed(s.net),
-        netTone: fmt.tone(s.net),
-        count: s.count || 0,
-        winRate: fmt.pct(s.winRate),
-        win: s.win || 0,
-        lose: s.lose || 0,
-        draw: s.draw || 0,
-        maxWinText: s.maxWin ? '+' + fmt.money(s.maxWin) : '—',
-        maxLoseText: s.maxLose ? '-' + fmt.money(s.maxLose) : '—',
-        dailyAvgText: fmt.signed(s.dailyAvg),
-        dailyAvgTone: fmt.tone(s.dailyAvg),
-        days: s.days || 1
-      },
-      trend,
-      rankCount,
-      rankWin,
-      games,
-      showGames: period === 'day',
-      showTrend: period !== 'day' && trend.length > 0,
-      note: '👀 仅展示对方开启麻友共享后的' + pName + '战绩，对方随时可关闭共享'
-    })
+      note: '这是对方共享的' + pName + '战绩，对方随时可关闭共享'
+    }))
   },
 
   async pickPeriod(e) {
@@ -188,7 +129,7 @@ Page({
     this.setData({
       period,
       periodName: periodName(period),
-      rangeLabel: rangeLabelOf(period, range),
+      rangeLabel: fmt.periodLabel(period, range),
       error: ''
     })
     await this.load()
@@ -200,7 +141,7 @@ Page({
     const range = fmt.periodRange(s.period, date)
     this.setData({
       date,
-      rangeLabel: rangeLabelOf(s.period, range),
+      rangeLabel: fmt.periodLabel(s.period, range),
       error: ''
     })
     await this.load()

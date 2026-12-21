@@ -3,21 +3,18 @@ const api = require('../../utils/api')
 const share = require('../../utils/share')
 const avatarUtil = require('../../utils/avatar')
 
+const view = require('../../utils/summary')
+
 const PERIOD_NAMES = { day: '单日', week: '单周', month: '单月' }
 
 function periodName(period) {
   return PERIOD_NAMES[period] || '战绩'
 }
 
-function rangeLabelOf(period, range) {
-  const r = range || {}
-  if (period === 'day') return fmt.mdwCN(r.from)
-  if (period === 'week') return fmt.mdCN(r.from) + ' - ' + fmt.mdCN(r.to)
-  return fmt.monthCN(String(r.from || '').slice(0, 7))
-}
-
 Page({
   onShareAppMessage: share.onShareAppMessage,
+  selectPoint: view.selectPoint,
+  toggleRank: view.toggleRank,
 
   data: {
     loading: true,
@@ -74,79 +71,20 @@ Page({
     const period = data.period || 'day'
     const range = data.range || {}
     const pName = periodName(period)
-    const s = data.summary || {}
-
-    const rawTrend = data.trend || []
-    const maxAbs = Math.max.apply(null, rawTrend.map(t => Math.abs(t.net)).concat([1]))
-    const trend = rawTrend.map(t => ({
-      label: t.label,
-      net: t.net,
-      tone: t.net > 0 ? 'pos' : 'neg',
-      h: t.net === 0 ? 0 : Math.max(3, Math.round((Math.abs(t.net) / maxAbs) * 48))
-    }))
-
-    const rankCount = (data.friends || []).map(f => ({
-      name: f.name,
-      initial: String(f.name || '?').slice(0, 1),
-      count: f.count,
-      myNetText: fmt.signed(f.myNet),
-      tone: fmt.tone(f.myNet)
-    }))
-    const rankWin = rankCount
-      .filter(f => f.myNetText.indexOf('+') === 0)
-      .sort((a, b) => Number(b.myNetText.replace('+', '')) - Number(a.myNetText.replace('+', '')))
-
-    const games = (data.games || []).map((g, idx) => {
-      const t = fmt.splitPlayedAt(g.playedAt)
-      const playersText = (g.players || [])
-        .map(p => p.name + (p.amount == null ? '' : ' ' + fmt.signed(p.amount)))
-        .join(' · ')
-      return {
-        key: idx,
-        time: t.time,
-        dateLabel: fmt.mdwCN(t.date),
-        location: g.location || '',
-        remark: g.remark || '',
-        myText: fmt.signed(g.myAmount),
-        myTone: fmt.tone(g.myAmount),
-        playersText: playersText || '未记录参与麻友'
-      }
-    })
-
     const expireDate = String(data.expiresAt || '').slice(0, 10)
-    this.setData({
+    this.setData(Object.assign(view.sharedPeriod(data, period), {
       loading: false,
       error: '',
       periodName: pName,
-      rangeLabel: rangeLabelOf(period, range),
+      rangeLabel: fmt.periodLabel(period, range),
       trendTitle: '每日净输赢',
       ownerName: String(owner.nickname || '').trim() || '微信用户',
       avatarUrl: av.avatarUrl,
-      avatarText: av.avatarText || '🀄',
+      avatarText: av.avatarText,
       avatarBg: av.avatarBg,
-      summary: {
-        netText: fmt.signed(s.net),
-        netTone: fmt.tone(s.net),
-        count: s.count || 0,
-        winRate: fmt.pct(s.winRate),
-        win: s.win || 0,
-        lose: s.lose || 0,
-        draw: s.draw || 0,
-        maxWinText: s.maxWin ? '+' + fmt.money(s.maxWin) : '—',
-        maxLoseText: s.maxLose ? '-' + fmt.money(s.maxLose) : '—',
-        dailyAvgText: fmt.signed(s.dailyAvg),
-        dailyAvgTone: fmt.tone(s.dailyAvg),
-        days: s.days || 1
-      },
-      trend,
-      rankCount,
-      rankWin,
-      games,
-      showGames: period === 'day',
-      showTrend: period !== 'day' && trend.length > 0,
-      note: '🔒 仅展示 TA 主动分享的这段' + pName + '战绩，其余记录未公开',
+      note: '仅展示对方分享的这段' + pName + '战绩，其余记录未公开',
       expireText: expireDate ? '分享有效期至 ' + fmt.mdCN(expireDate) : ''
-    })
+    }))
   },
 
   goHome() {

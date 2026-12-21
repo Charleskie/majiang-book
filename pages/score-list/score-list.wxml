@@ -1,36 +1,31 @@
 <view class="pad">
-  <view wx:if="{{error}}" class="sum-hint warn" style="margin:20rpx 0 0" bindtap="retry">{{error}}，点此重试</view>
-
-  <view class="scl-head">
-    <view class="scl-sub">邀麻友一起多轮记分，保存后自动写入各自战绩</view>
+  <view class="segmented">
+    <view class="seg {{filter === 'all' ? 'on' : ''}}" data-filter="all" bindtap="filterBy">全部</view>
+    <view class="seg {{filter === 'open' ? 'on' : ''}}" data-filter="open" bindtap="filterBy">计分中</view>
+    <view class="seg {{filter === 'saved' ? 'on' : ''}}" data-filter="saved" bindtap="filterBy">已保存</view>
   </view>
-
-  <view wx:if="{{pendingTotal > 0}}" class="sum-hint warn scl-pending">有 {{pendingTotal}} 条修改申请等你同意</view>
-
-  <button class="btn scl-new" bindtap="goSetup">+ 新建计分局</button>
-
-  <view wx:if="{{loading}}" class="card loading" style="margin-top:24rpx">加载中…</view>
-
-  <view wx:elif="{{!list.length}}" class="card empty" style="margin-top:24rpx">
-    <text class="big">🧮</text>
-    还没有计分局，点上面按钮选麻友开一局
+  <button class="btn" bindtap="goSetup">＋ 新建计分局</button>
+  <view wx:if="{{loading}}" class="loading">正在加载…</view>
+  <view wx:elif="{{error}}" class="empty">{{error}}<button class="btn ghost" bindtap="retry">重新加载</button></view>
+  <view wx:elif="{{!visible.length}}" class="empty">
+    <view class="empty-title">{{filter === 'all' ? '还没有计分局' : (filter === 'open' ? '没有正在计分的牌局' : '还没有保存的牌局')}}</view>
+    <view wx:if="{{!list.length}}">新建后可邀请麻友加入，逐轮记录输赢</view>
   </view>
-
   <view wx:else class="scl-list">
-    <view wx:for="{{list}}" wx:key="id" class="card scl-item" data-id="{{item.id}}" bindtap="open">
+    <view wx:for="{{visible}}" wx:key="id" class="card scl-item" data-id="{{item.id}}" bindtap="open">
       <view class="scl-item-top">
         <view class="scl-item-title-wrap">
           <text class="scl-item-title">{{item.title}}</text>
           <text class="scl-badge {{item.status}}">{{item.statusText}}</text>
-          <text wx:if="{{item.pendingApprovalCount > 0}}" class="scl-badge todo">待你同意 {{item.pendingApprovalCount}}</text>
+          <text wx:if="{{item.pendingApprovalCount > 0}}" class="scl-badge todo">待你同意</text>
         </view>
         <text class="scl-total amount {{item.myTotalTone}}">{{item.myTotalText}}</text>
       </view>
       <view class="scl-item-mid">
         <view class="scl-avs">
-          <view wx:for="{{item.members}}" wx:for-item="m" wx:key="id" class="scl-av">
+          <view wx:for="{{item.members}}" wx:for-item="m" wx:key="id" class="scl-av" style="{{m.avatarBg}}">
             <image wx:if="{{m.avatarUrl}}" class="scl-av-img" src="{{m.avatarUrl}}" mode="aspectFill" />
-            <text wx:else style="{{m.avatarBg}}">{{m.avatarText}}</text>
+            <text wx:else>{{m.avatarText}}</text>
           </view>
           <text wx:if="{{item.moreCount > 0}}" class="scl-more">+{{item.moreCount}}</text>
         </view>

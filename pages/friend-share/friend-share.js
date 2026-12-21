@@ -89,10 +89,10 @@ Page({
   },
 
   closeAll() {
-    if (this.data.closingAll || this.data.sharedCount <= 0) return
+    if (this.data.savingFriendId || this.data.closingAll || this.data.sharedCount <= 0) return
     wx.showModal({
       title: '全部关闭共享？',
-      content: '关闭后，所有麻友都无法再查看你的战绩。',
+      content: '所有麻友将无法通过共享入口查看你的战绩。已发出的分享链接需单独取消。',
       confirmText: '全部关闭',
       confirmColor: '#C4453B',
       success: res => {

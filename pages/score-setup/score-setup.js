@@ -10,7 +10,7 @@ Page({
     loading: true,
     error: '',
     title: '',
-    friends: [],
+    friends: [], visible: [], search: '',
     selectedCount: 0,
     creating: false,
     sheetShow: false,
@@ -51,11 +51,16 @@ Page({
         linked: !!f.linked,
         selected: !!sel[f.id],
         avatarUrl: av.avatarUrl,
-        avatarText: av.avatarText || '🐼',
+        avatarText: av.avatarText,
         avatarBg: av.avatarBg
       }
     })
-    this.setData({ friends, selectedCount: friends.filter(f => f.selected).length })
+    this.setData({ friends, selectedCount: friends.filter(f => f.selected).length, visible: friends, search: '' })
+  },
+
+  onSearch(e) {
+    const search = e.detail.value
+    this.setData({ search, visible: this.data.friends.filter(f => f.name.toLowerCase().includes(search.trim().toLowerCase())) })
   },
 
   onTitle(e) {
@@ -93,7 +98,7 @@ Page({
   },
 
   async create(withInvite) {
-    if (this.data.creating) return
+    if (this.data.creating || this.data.loading || this.data.error) return
     const title = String(this.data.title || '').trim()
     if (fmt.charLen(title) > 60) {
       wx.showToast({ title: '牌局名称最多 60 个字符', icon: 'none' })
@@ -116,7 +121,7 @@ Page({
   },
 
   openAddSheet() {
-    this.setData({ sheetShow: true, sheetName: '', sheetAvatar: '🐼' })
+    this.setData({ sheetShow: true, sheetName: this.data.search.trim(), sheetAvatar: '🐼' })
   },
 
   closeSheet() {

@@ -119,7 +119,11 @@ function shiftPeriod(period, dateStrValue, step) {
 function periodLabel(period, range) {
   if (period === 'month') return monthCN(range.from)
   if (period === 'year') return parseDate(range.from).getFullYear() + '年'
-  return mdCN(range.from) + ' - ' + mdCN(range.to)
+  const year = range.from.slice(0, 4)
+  const prefix = year === todayStr().slice(0, 4) ? '' : year + '年'
+  if (period === 'day') return prefix + mdwCN(range.from)
+  if (year !== range.to.slice(0, 4)) return range.from.replace(/-/g, '.') + ' – ' + range.to.replace(/-/g, '.')
+  return prefix + mdCN(range.from) + ' - ' + mdCN(range.to)
 }
 
 // 金额最多两位小数
@@ -138,7 +142,23 @@ function weekdayShort(dateStrValue) {
   return WEEKDAY[parseDate(dateStrValue).getDay()]
 }
 
+function gameRow(game, today) {
+  const { date, time } = splitPlayedAt(game.playedAt)
+  const isToday = date === today
+  const year = date.slice(0, 4) !== today.slice(0, 4) ? date.slice(0, 4) + '年 · ' : ''
+  return {
+    id: game.id,
+    day: date.slice(-2),
+    monthLabel: isToday ? '今天' : Number(date.slice(5, 7)) + '月',
+    title: game.players.map(p => p.name).join('、') || game.location || '计分局',
+    sub: year + weekdayCN(date) + ' ' + time + (game.location ? ' · ' + game.location : ''),
+    amtText: signed(game.myAmount),
+    tone: tone(game.myAmount)
+  }
+}
+
 module.exports = {
+  gameRow,
   pad2,
   dateStr,
   parseDate,

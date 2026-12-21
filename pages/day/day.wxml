@@ -1,32 +1,22 @@
 <view class="pad">
-  <view class="day-head">
-    <view class="dd">{{dateText}}<text class="wd">{{weekdayText}}</text></view>
-    <view class="dn {{netTone}}">{{netText}}</view>
-  </view>
-
-  <view wx:if="{{loading}}" class="card loading">加载中…</view>
-  <view wx:elif="{{error}}" class="card empty">{{error}}</view>
-
+  <view wx:if="{{loading}}" class="loading">正在加载…</view>
+  <view wx:elif="{{error}}" class="card empty">{{error}}<button class="btn ghost" bindtap="load">重新加载</button></view>
   <block wx:else>
-    <view wx:for="{{games}}" wx:key="id" class="card game-card" data-id="{{item.id}}" bindtap="goGame">
-      <view class="gc-top">
-        <text class="gc-idx">第 {{item.idx}} 场</text>
-        <text class="gc-amt amount {{item.tone}}">{{item.amtText}}</text>
-      </view>
-      <view class="gc-sub">{{item.time}}{{item.location ? ' · ' + item.location : ''}}</view>
-      <view class="gc-players">{{item.players}}</view>
+    <view class="day-head">
+      <view>{{dateText}} {{weekdayText}} · {{games.length}} 场</view>
+      <view class="amount {{netTone}}">{{netText}}</view>
     </view>
-
-    <view wx:if="{{!games.length}}" class="empty">
-      <text class="big">🎐</text>
-      这天没有记录
-      <view style="margin-top:40rpx">
-        <button class="btn" style="width:320rpx;margin:0 auto;height:88rpx;font-size:28rpx" bindtap="addGame">记一场</button>
+    <view class="card">
+      <view wx:for="{{games}}" wx:key="id" class="g-row" data-id="{{item.id}}" bindtap="goGame">
+        <view class="g-main">
+          <view class="g-title">第 {{item.idx}} 场 · {{item.time}}{{item.location ? ' · ' + item.location : ''}}</view>
+          <view class="g-sub">{{item.players}}</view>
+        </view>
+        <view class="g-amount amount {{item.tone}} {{item.amtText.length > 9 ? 'long' : ''}}">{{item.amtText}}</view>
+        <view class="arrow"></view>
       </view>
+      <view wx:if="{{!games.length}}" class="empty">当天还没有记录</view>
     </view>
-
-    <button wx:if="{{games.length}}" class="btn ghost" style="margin-top:8rpx;height:88rpx;font-size:28rpx" bindtap="addGame">+ 这天再记一场</button>
+    <button class="btn" bindtap="addGame">＋ {{games.length ? '当天再记一场' : '记一场'}}</button>
   </block>
-
-  <view class="footer-space"></view>
 </view>

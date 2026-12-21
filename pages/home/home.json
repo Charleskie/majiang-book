@@ -1,6 +1,5 @@
 {
   "navigationBarTitleText": "来一局麻",
-  "navigationBarBackgroundColor": "#0B4A31",
-  "navigationBarTextStyle": "white",
-  "backgroundColor": "#0B4A31"
+  "enablePullDownRefresh": true,
+  "backgroundTextStyle": "dark"
 }

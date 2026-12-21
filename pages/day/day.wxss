@@ -1,1 +1,4 @@
-/* 当日详情样式在 app.wxss */
+.day-head { padding: 38rpx 8rpx 34rpx; color: var(--ink2); }
+.day-head .amount { font-size: 68rpx; margin-top: 6rpx; }
+.g-row .arrow { margin-left: 22rpx; }
+.pad .btn { margin: 36rpx auto; }

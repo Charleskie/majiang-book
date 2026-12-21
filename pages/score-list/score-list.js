@@ -12,7 +12,7 @@ Page({
   data: {
     loading: true,
     error: '',
-    list: [],
+    list: [], visible: [], filter: 'all',
     pendingTotal: 0
   },
 
@@ -26,10 +26,12 @@ Page({
   },
 
   async load() {
-    this.setData({ error: '' })
+    const request = this._request = (this._request || 0) + 1
+    this.setData({ loading: !this.data.list.length, error: '' })
     try {
       await getApp().ensureLogin()
       const raw = await api.get('/score-sessions')
+      if (request !== this._request) return
       const list = (raw || []).map(s => {
         const members = (s.members || []).map(m => {
           const av = avatarUtil.avatarOf(m.avatar, '🐼')
@@ -38,7 +40,7 @@ Page({
             name: m.name,
             isMe: !!m.isMe,
             avatarUrl: av.avatarUrl,
-            avatarText: av.avatarText || '🐼',
+            avatarText: av.avatarText,
             avatarBg: av.avatarBg
           }
         })
@@ -60,9 +62,20 @@ Page({
       })
       const pendingTotal = list.reduce((sum, it) => sum + (it.pendingApprovalCount || 0), 0)
       this.setData({ loading: false, list, pendingTotal })
+      this.showList(this.data.filter)
     } catch (err) {
+      if (request !== this._request) return
       this.setData({ loading: false, error: err.message || '加载失败' })
     }
+  },
+
+  filterBy(e) { this.showList(e.currentTarget.dataset.filter) },
+
+  showList(filter) {
+    const priority = s => s.pendingApprovalCount ? 2 : s.status === 'open' ? 1 : 0
+    const visible = this.data.list.filter(s => filter === 'all' || s.status === filter)
+    visible.sort((a, b) => priority(b) - priority(a))
+    this.setData({ filter, visible })
   },
 
   retry() {

@@ -1,44 +1,28 @@
 <view class="pad">
-  <view wx:if="{{loading}}" class="loading">加载中…</view>
-  <view wx:elif="{{error}}" class="card empty">
-    {{error}}
-    <view style="margin-top:32rpx">
-      <button class="btn ghost" style="width:300rpx;margin:0 auto;height:80rpx;font-size:28rpx" bindtap="back">返回</button>
-    </view>
-  </view>
-
+  <view wx:if="{{loading}}" class="loading">正在加载…</view>
+  <view wx:elif="{{error}}" class="card empty">{{error}}<button class="btn ghost" bindtap="load">重新加载</button></view>
   <block wx:else>
-    <view class="detail-hero">
-      <view class="lb">这一场我的输赢</view>
-      <view class="amt {{tone}}">{{amtText}}<text class="u">元</text></view>
-      <view class="tag">{{tag}}</view>
+    <view class="game-summary">
+      <view>我的输赢（元）</view>
+      <view class="amount {{tone}}">{{amtText}}</view>
+      <view>{{timeText}}</view>
     </view>
-
-    <view class="card info-list" style="margin-bottom:24rpx">
-      <view class="info-row"><text class="k">时间</text><text class="v">{{timeText}}</text></view>
-      <view class="info-row"><text class="k">地点</text><text class="v">{{location || '—'}}</text></view>
-      <view class="info-row"><text class="k">备注</text><text class="v">{{remark || '—'}}</text></view>
-    </view>
-
-    <view class="card">
-      <view class="plist">
-        <view wx:for="{{players}}" wx:key="friendId" class="pl-row">
-          <text class="av">{{item.initial}}</text>
-          <view class="nm">
-            <text>{{item.name}}</text>
-            <text wx:if="{{item.deleted}}" class="del-tag">已删</text>
-          </view>
-          <text wx:if="{{item.hasAmount}}" class="am amount {{item.tone}}">{{item.amtText}}</text>
-          <text wx:else class="none-amt">未记</text>
-        </view>
+    <view class="card receipt">
+      <view wx:if="{{scoreSessionId}}" class="source" bindtap="openScore">查看原计分局<text class="arrow"></text></view>
+      <view wx:if="{{location}}" class="info-row"><text>地点</text><text class="desc">{{location}}</text></view>
+      <view wx:if="{{remark}}" class="info-row"><text>备注</text><text class="desc">{{remark}}</text></view>
+      <view class="caption">同桌麻友</view>
+      <view wx:for="{{players}}" wx:key="friendId" class="pl-row">
+        <text class="av">{{item.initial}}</text>
+        <view class="name">{{item.name}}<text wx:if="{{item.deleted}}" class="del-tag">已删</text></view>
+        <text wx:if="{{item.hasAmount}}" class="amount {{item.tone}}">{{item.amtText}}</text>
+        <text wx:else class="unfilled">未记</text>
       </view>
+      <view class="sum-hint {{sumHint.cls}}">{{sumHint.text}}</view>
     </view>
-
-    <view wx:if="{{sumHint.text}}" class="sum-hint {{sumHint.cls}}" style="margin-top:24rpx">{{sumHint.text}}</view>
-
     <view class="detail-actions">
-      <button class="btn" bindtap="edit">编辑</button>
-      <button class="btn danger" bindtap="remove">删除</button>
+      <button class="btn" bindtap="edit">{{scoreSessionId ? '编辑时间、地点和备注' : '编辑这一场'}}</button>
+      <view class="delete" bindtap="remove">删除记录</view>
     </view>
   </block>
 </view>

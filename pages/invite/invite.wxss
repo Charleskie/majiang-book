@@ -5,7 +5,7 @@
 
 .inv-card {
   background: #fff;
-  border-radius: 44rpx;
+  border-radius: var(--radius);
   padding: 64rpx 44rpx 56rpx;
   text-align: center;
 }
@@ -20,17 +20,17 @@
   width: 148rpx;
   height: 148rpx;
   border-radius: 50%;
-  background: #EFEAD9;
+  background: var(--soft);
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 68rpx;
-  border: 6rpx solid #F6F3EA;
+  border: 6rpx solid var(--bg);
   overflow: hidden;
 }
 
 .inv-emoji {
-  font-size: 84rpx;
+  width: 98rpx; height: 98rpx; margin: 0 auto 24rpx;
 }
 
 .inv-from {
@@ -57,7 +57,7 @@
 }
 
 .inv-sub {
-  font-size: 25rpx;
+  font-size: 27rpx;
   color: var(--ink3);
   line-height: 1.7;
   margin-top: 24rpx;
@@ -69,7 +69,7 @@
   border-radius: 24rpx;
   font-size: 30rpx;
   font-weight: 600;
-  background: #F7F5EE;
+  background: var(--soft);
   color: var(--ink2);
 }
 

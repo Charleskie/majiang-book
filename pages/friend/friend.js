@@ -46,28 +46,17 @@ Page({
       ])
       const self = raw.find(f => f.id === this.data.id)
       const av = avatarUtil.avatarOf(self ? self.avatar : '', '')
-      if (!av.avatarText && !av.avatarUrl) av.avatarText = String(one.name || '?').slice(0, 1)
+      if (!av.avatarText && !av.avatarUrl) av.avatarText = Array.from(one.name || '?')[0]
 
-      const games = (one.games || []).map(g => {
-        const d = fmt.splitPlayedAt(g.playedAt)
-        const today = d.date === fmt.todayStr()
-        return {
-          id: g.id,
-          day: String(fmt.parseDate(d.date).getDate()),
-          monthLabel: (fmt.parseDate(d.date).getMonth() + 1) + '月',
-          title: '和 ' + g.players.map(p => p.name).join('、'),
-          sub: (today ? '今天' : fmt.mdCN(d.date)) + ' ' + d.time + (g.location ? ' · ' + g.location : ''),
-          amtText: fmt.signed(g.myAmount),
-          tone: fmt.tone(g.myAmount)
-        }
-      })
+      const today = fmt.todayStr()
+      const games = (one.games || []).slice().reverse().map(g => fmt.gameRow(g, today))
 
       this.setData({
         loading: false,
         name: one.name,
         deleted: !!one.deleted,
         count: one.count,
-        myWinRate: fmt.pct(one.myWinRate),
+        myWinRate: one.count ? fmt.pct(one.myWinRate) : '—',
         myNetText: fmt.signed(one.myNet),
         myNetTone: fmt.tone(one.myNet),
         friendNetText: one.friendNet == null ? '未记' : fmt.signed(one.friendNet),

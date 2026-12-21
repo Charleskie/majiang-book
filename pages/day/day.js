@@ -1,4 +1,5 @@
 const fmt = require('../../utils/format')
+const money = require('../../utils/amount')
 const api = require('../../utils/api')
 const share = require('../../utils/share')
 
@@ -36,7 +37,7 @@ Page({
         .reverse()
       let net = 0
       const games = sorted.map((g, i) => {
-        net += g.myAmount
+        net += money.cents(g.myAmount)
         const d = fmt.splitPlayedAt(g.playedAt)
         return {
           id: g.id,
@@ -50,10 +51,10 @@ Page({
       })
       this.setData({
         loading: false,
-        dateText: fmt.mdCN(this.data.date),
+        dateText: this.data.date.slice(0, 4) + '年' + fmt.mdCN(this.data.date),
         weekdayText: fmt.weekdayCN(this.data.date),
         games,
-        netText: fmt.signed(net),
+        netText: fmt.signed(net / 100),
         netTone: fmt.tone(net)
       })
     } catch (err) {

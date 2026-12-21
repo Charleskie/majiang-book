@@ -2,7 +2,7 @@
   <view wx:if="{{loading}}" class="card loading">加载中…</view>
 
   <view wx:elif="{{error}}" class="inv-card">
-    <view class="inv-emoji">🀄</view>
+    <image class="inv-emoji" src="/assets/ui/tile.svg" />
     <view class="inv-title">邀请打不开</view>
     <view class="inv-sub">{{error}}</view>
     <view class="inv-actions">

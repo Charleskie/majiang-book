@@ -1,21 +1,17 @@
 const fmt = require('../../utils/format')
 const api = require('../../utils/api')
 const share = require('../../utils/share')
+const summary = require('../../utils/summary')
 
 Page({
   onShareAppMessage: share.onShareAppMessage,
+  selectPoint: summary.selectPoint,
+  toggleRank: summary.toggleRank,
 
   data: {
-    period: 'week',
-    anchor: '',
-    periodLabel: '',
-    trendTitle: '每日净输赢',
-    stats: {},
-    trend: [],
-    rankCount: [],
-    rankWin: [],
-    loading: true,
-    error: ''
+    period: 'week', anchor: '', periodLabel: '', current: true,
+    trendTitle: '', stats: {}, trend: [], rankCount: [], rankWin: [],
+    loading: true, error: ''
   },
 
   onLoad() {
@@ -23,84 +19,50 @@ Page({
   },
 
   onShow() {
-    this.load()
+    const global = getApp().globalData
+    if (global.reportPeriod) {
+      this.setData({ period: global.reportPeriod, anchor: fmt.todayStr() })
+      delete global.reportPeriod
+    }
+    return this.load()
   },
 
   async load() {
-    this.setData({ loading: true, error: '' })
+    const request = this._request = (this._request || 0) + 1
+    const { period, anchor } = this.data
+    const range = fmt.periodRange(period, anchor)
+    this.setData({
+      loading: true, error: '', periodLabel: fmt.periodLabel(period, range),
+      current: range.from === fmt.periodRange(period, fmt.todayStr()).from
+    })
     try {
       await getApp().ensureLogin()
-      const period = this.data.period
-      const r = await api.get('/reports?period=' + period + '&date=' + this.data.anchor)
-      const from = r.range.from
-      const to = r.range.to
-      const days = Math.round((fmt.parseDate(to) - fmt.parseDate(from)) / 86400000) + 1
-      const winPct = r.count ? Math.round((r.win / r.count) * 100) : 0
-      const losePct = r.count ? Math.round((r.lose / r.count) * 100) : 0
-      const drawPct = r.count ? Math.max(0, 100 - winPct - losePct) : 0
-
-      const maxAbs = Math.max.apply(null, r.trend.map(t => Math.abs(t.net)).concat([1]))
-      const trend = r.trend.map(t => ({
-        label: t.label,
-        net: t.net,
-        tone: t.net > 0 ? 'pos' : 'neg',
-        h: t.net === 0 ? 0 : Math.max(3, Math.round((Math.abs(t.net) / maxAbs) * 48))
-      }))
-
-      const rankCount = r.friends.map(f => ({
-        friendId: f.friendId,
-        name: f.name,
-        initial: String(f.name || '?').slice(0, 1),
-        count: f.count,
-        myNetText: fmt.signed(f.myNet),
-        tone: fmt.tone(f.myNet)
-      }))
-      const rankWin = rankCount
-        .filter(f => f.myNetText.indexOf('+') === 0)
-        .sort((a, b) => Number(b.myNetText.replace('+', '')) - Number(a.myNetText.replace('+', '')))
-
-      this.setData({
-        loading: false,
-        periodLabel: fmt.periodLabel(period, r.range),
-        trendTitle: period === 'year' ? '每月净输赢' : '每日净输赢',
-        stats: {
-          count: r.count,
-          netText: fmt.signed(r.net),
-          netTone: fmt.tone(r.net),
-          winRate: fmt.pct(r.winRate),
-          win: r.win,
-          lose: r.lose,
-          draw: r.draw,
-          maxWinText: r.maxWin ? '+' + fmt.money(r.maxWin) : '—',
-          maxLoseText: r.maxLose ? '-' + fmt.money(r.maxLose) : '—',
-          dailyAvgText: fmt.signed(r.dailyAvg),
-          dailyAvgTone: fmt.tone(r.dailyAvg),
-          days,
-          winPct,
-          drawPct,
-          losePct
-        },
-        trend,
-        rankCount,
-        rankWin
-      })
+      const r = await api.get('/reports?period=' + period + '&date=' + anchor)
+      if (request !== this._request) return
+      const days = Math.round((fmt.parseDate(r.range.to) - fmt.parseDate(r.range.from)) / 86400000) + 1
+      this.setData(Object.assign({
+        loading: false, trendTitle: period === 'year' ? '每月净输赢' : '每日净输赢',
+        stats: summary.metrics(Object.assign({}, r, { days }))
+      }, summary.chart(r.trend), summary.rankings(r.friends)))
     } catch (err) {
-      this.setData({ loading: false, error: err.message || '加载失败' })
+      if (request === this._request) this.setData({ loading: false, error: err.message || '加载失败' })
     }
   },
 
   switchPeriod(e) {
-    this.setData({ period: e.currentTarget.dataset.v })
-    this.load()
+    const period = e.currentTarget.dataset.v
+    if (period === this.data.period) return
+    this.setData({ period, anchor: this.data.current ? fmt.todayStr() : this.data.anchor })
+    return this.load()
   },
 
-  prev() {
-    this.setData({ anchor: fmt.shiftPeriod(this.data.period, this.data.anchor, -1) })
-    this.load()
+  jump(anchor) {
+    if (anchor < '1970-01-01' || anchor > '2200-12-31') return
+    this.setData({ anchor })
+    return this.load()
   },
-
-  next() {
-    this.setData({ anchor: fmt.shiftPeriod(this.data.period, this.data.anchor, 1) })
-    this.load()
-  }
+  prev() { return this.jump(fmt.shiftPeriod(this.data.period, this.data.anchor, -1)) },
+  next() { return this.jump(fmt.shiftPeriod(this.data.period, this.data.anchor, 1)) },
+  reset() { return this.jump(fmt.todayStr()) },
+  pickDate(e) { return this.jump(e.detail.value) }
 })

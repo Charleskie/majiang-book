@@ -1,92 +1,99 @@
-<view class="form-pad">
-  <view wx:if="{{error}}" class="sum-hint warn" style="margin-bottom:18rpx" bindtap="retry">{{error}}，点此重试</view>
-
-  <view class="f-card">
-    <view class="f-row">
-      <view class="cell">
-        <view class="f-label">日期</view>
-        <picker mode="date" value="{{date}}" bindchange="onDate">
-          <view class="picker-box">{{date}}</view>
-        </picker>
-      </view>
-      <view class="cell">
-        <view class="f-label">时间</view>
-        <picker mode="time" value="{{time}}" bindchange="onTime">
-          <view class="picker-box">{{time}}</view>
-        </picker>
-      </view>
-    </view>
-    <view class="f-label" style="margin-top:28rpx">地点 <text class="opt">可选</text></view>
-    <input class="f-input" maxlength="200" placeholder="比如 老地方茶馆" value="{{location}}" bindinput="onLocation" />
-  </view>
-
-  <view class="f-card">
-    <view class="f-label">我的输赢 <text class="opt">正数赢，负数输，必填</text></view>
-    <view class="amount-big">
-      <text class="cur">¥</text>
-      <input type="digit" value="{{myAbs}}" maxlength="10" placeholder="0" bindinput="onMyInput" />
-      <view class="sign-btn {{mySign<0?'on':''}}" bindtap="toggleMySign">{{mySign<0?'输':'赢'}}</view>
-    </view>
-    <view class="quick">
-      <view class="q" data-v="10" bindtap="quick">+10</view>
-      <view class="q" data-v="50" bindtap="quick">+50</view>
-      <view class="q" data-v="100" bindtap="quick">+100</view>
-      <view class="q" data-v="-50" bindtap="quick">-50</view>
-      <view class="q" data-v="-100" bindtap="quick">-100</view>
-      <view class="q" data-v="0" bindtap="quickClear">清零</view>
-    </view>
-  </view>
-
-  <view class="f-card">
-    <view class="f-label">参与麻友 <text class="opt">1~3 位</text></view>
-    <view class="chips">
-      <view wx:for="{{chipList}}" wx:key="friendId" class="chip {{item.selected?'on':''}}" data-id="{{item.friendId}}" bindtap="toggleFriend">
-        <image wx:if="{{item.avatarUrl}}" class="av" src="{{item.avatarUrl}}" mode="aspectFill" />
-        <text wx:else class="av">{{item.avatar}}</text>
-        <text>{{item.name}}</text>
-        <text wx:if="{{item.deleted}}" class="del-mini">已删</text>
-        <text wx:if="{{item.selected}}" class="tick">✓</text>
-      </view>
-      <view class="chip add" bindtap="openFriendSheet">+ 新增麻友</view>
-    </view>
-    <view wx:if="{{players.length}}">
-      <view wx:for="{{players}}" wx:key="friendId" class="player-row">
-        <image wx:if="{{item.avatarUrl}}" class="av" src="{{item.avatarUrl}}" mode="aspectFill" />
-        <text wx:else class="av">{{item.avatar}}</text>
-        <text class="nm">{{item.name}}</text>
-        <view class="amt-box">
-          <input type="digit" value="{{item.abs}}" maxlength="10" placeholder="不填" data-index="{{index}}" bindinput="onPlayerAmount" />
+<view class="form-pad record">
+  <view wx:if="{{loading}}" class="loading">正在加载…</view>
+  <view wx:elif="{{error}}" class="card empty">{{error}}<button class="btn ghost" bindtap="load">重新加载</button></view>
+  <block wx:else>
+    <view wx:if="{{scoreSessionId || players.length > 3}}" class="sum-hint idle">输赢由多人计分同步，可在原计分局中修改。</view>
+    <block wx:else>
+      <view class="f-card">
+        <view class="f-label">
+          <text>我的输赢</text>
+          <view class="direction">
+            <view class="{{!draw && mySign === 1 ? 'win' : ''}}" data-sign="1" bindtap="setMySign">赢</view>
+            <view class="{{!draw && mySign === -1 ? 'loss' : ''}}" data-sign="-1" bindtap="setMySign">输</view>
+          </view>
+        </view>
+        <view class="amount-line {{draw ? 'zero' : (mySign === 1 ? 'pos' : 'neg')}}">
+          <text wx:if="{{!draw}}">{{mySign === 1 ? '+' : '−'}}</text>
+          <input type="digit" value="{{myAbs}}" maxlength="10" placeholder="0.00" placeholder-class="money-ph" bindinput="onMyInput" aria-label="我的金额" />
           <text class="unit">元</text>
         </view>
-        <view class="sign-btn {{item.sign<0?'on':''}}" data-index="{{index}}" bindtap="togglePlayerSign">{{item.sign<0?'输':'赢'}}</view>
+        <view class="quick">
+          <view wx:for="{{[10, 50, 100]}}" wx:key="*this" data-v="{{item}}" bindtap="quick">{{mySign === 1 ? '+' : '−'}}{{item}}</view>
+          <view class="{{draw ? 'draw' : ''}}" data-v="0" bindtap="quick">平局</view>
+          <view bindtap="quickClear">清空</view>
+        </view>
+      </view>
+
+      <view class="f-card">
+        <view class="f-label player-label">
+          <view>同桌麻友 <text class="opt">{{players.length ? players.length + ' / 3' : '选 1 至 3 位'}}</text></view>
+          <view wx:if="{{canRepeat && !players.length}}" class="action" bindtap="repeatPlayers">沿用上场麻友</view>
+          <text wx:elif="{{players.length}}" class="opt">麻友金额选填</text>
+        </view>
+        <input wx:if="{{searchable}}" class="f-input search" value="{{search}}" placeholder="搜索麻友" bindinput="onSearch" maxlength="20" />
+        <view class="chips">
+          <view wx:for="{{chipList}}" wx:key="friendId" class="chip {{item.selected ? 'on' : ''}}" data-id="{{item.friendId}}" bindtap="toggleFriend">
+            <image wx:if="{{item.avatarUrl}}" class="av" src="{{item.avatarUrl}}" mode="aspectFill" />
+            <text wx:else class="av" style="{{item.avatarBg}}">{{item.avatarText}}</text>
+            <text class="truncate">{{item.name}}</text>
+            <text wx:if="{{item.deleted}}" class="del-mini">已删</text>
+            <text wx:if="{{item.selected}}" class="tick">✓</text>
+          </view>
+          <view wx:if="{{players.length < 3}}" class="chip add" bindtap="openFriendSheet">＋ 新增麻友</view>
+        </view>
+        <view wx:if="{{players.length}}" class="players">
+          <view wx:for="{{players}}" wx:key="friendId" class="player-row">
+            <text class="truncate name">{{item.name}}</text>
+            <input type="digit" value="{{item.abs}}" maxlength="10" placeholder="未记" data-index="{{index}}" bindinput="onPlayerAmount" aria-label="{{item.name}}的金额" cursor-spacing="68" />
+            <view class="direction">
+              <view class="{{item.sign === 1 ? 'win' : ''}}" data-index="{{index}}" data-sign="1" bindtap="setPlayerSign">赢</view>
+              <view class="{{item.sign === -1 ? 'loss' : ''}}" data-index="{{index}}" data-sign="-1" bindtap="setPlayerSign">输</view>
+            </view>
+          </view>
+        </view>
+        <view wx:if="{{suggestion}}" class="fill" bindtap="fillLast">补齐{{players[suggestion.index].name}}的金额 {{suggestion.text}} 元</view>
+        <view wx:elif="{{hint.text}}" class="sum-hint {{hint.cls}}">{{hint.text}}</view>
+      </view>
+    </block>
+
+    <view class="f-card details">
+      <view class="line">
+        <text>时间</text>
+        <picker mode="date" value="{{date}}" start="1970-01-01" end="2200-12-31" bindchange="onDate">
+          <view class="pick">{{date}}<text class="arrow"></text></view>
+        </picker>
+        <picker mode="time" value="{{time}}" bindchange="onTime">
+          <view class="pick">{{time}}<text class="arrow"></text></view>
+        </picker>
+      </view>
+      <view class="line">
+        <text>地点</text>
+        <input maxlength="200" placeholder="选填" value="{{location}}" bindinput="onLocation" cursor-spacing="68" />
+      </view>
+      <view class="line">
+        <text>备注</text>
+        <input maxlength="200" placeholder="选填" value="{{remark}}" bindinput="onRemark" cursor-spacing="68" />
       </view>
     </view>
-    <view wx:if="{{hint.text}}" class="sum-hint {{hint.cls}}">{{hint.text}}</view>
-  </view>
-
-  <view class="f-card">
-    <view class="f-label">备注 <text class="opt">可选</text></view>
-    <input class="f-input" maxlength="200" placeholder="记点什么，比如 连庄两把" value="{{remark}}" bindinput="onRemark" />
-  </view>
+  </block>
 </view>
 
-<view class="savebar">
-  <button class="btn" bindtap="save" disabled="{{saving}}">{{id ? '保存修改' : '保存这一场'}}</button>
-  <button wx:if="{{id}}" class="btn ghost danger" bindtap="remove">删除这一场</button>
+<view wx:if="{{!loading && !error}}" class="savebar">
+  <button class="btn" bindtap="save" disabled="{{saving}}">{{saving ? '保存中…' : (id ? '保存修改' : '保存这一场')}}</button>
 </view>
 
-<!-- 新增麻友弹层 -->
 <view wx:if="{{sheetShow}}" class="sheet-mask" bindtap="closeFriendSheet">
   <view class="sheet" catchtap="noop">
     <view class="h3">新增麻友</view>
     <view class="f-label">昵称</view>
-    <input class="f-input" maxlength="20" placeholder="比如 老王" value="{{sheetName}}" bindinput="onSheetName" />
+    <input class="f-input" maxlength="20" placeholder="比如老王" value="{{sheetName}}" bindinput="onSheetName" />
     <view class="f-label">头像</view>
     <view class="emoji-pick">
       <view wx:for="{{emojiList}}" wx:key="*this" class="e {{sheetAvatar===item?'on':''}}" data-v="{{item}}" bindtap="pickEmoji">{{item}}</view>
     </view>
     <view class="sheet-actions">
-      <button class="btn" bindtap="saveFriend">保存</button>
+      <button class="btn ghost" bindtap="closeFriendSheet">取消</button>
+      <button class="btn" bindtap="saveFriend" disabled="{{savingFriend}}">保存并选中</button>
     </view>
   </view>
 </view>

@@ -1,6 +1,7 @@
 const fmt = require('../../utils/format')
 const api = require('../../utils/api')
 const share = require('../../utils/share')
+const money = require('../../utils/amount')
 const ui = require('../../utils/ui')
 
 Page({
@@ -12,7 +13,7 @@ Page({
     error: '',
     amtText: '',
     tone: 'zero',
-    tag: '',
+    scoreSessionId: 0,
     timeText: '',
     location: '',
     remark: '',
@@ -41,26 +42,20 @@ Page({
       const players = g.players.map(p => ({
         friendId: p.friendId,
         name: p.name,
-        initial: String(p.name || '?').slice(0, 1),
+        initial: Array.from(p.name || '?')[0],
         deleted: !!p.deleted,
         hasAmount: p.amount != null,
         amtText: p.amount == null ? '' : fmt.signed(p.amount),
         tone: p.amount == null ? '' : fmt.tone(p.amount),
         amount: p.amount
       }))
-      const filled = players.length > 0 && players.every(p => p.hasAmount)
-      const sum = g.myAmount + players.reduce((a, p) => a + (p.amount || 0), 0)
-      let sumHint = { cls: '', text: '' }
-      if (filled && sum === 0) sumHint = { cls: 'ok', text: '✓ 四家合计 0 元，账对上了' }
-      else if (filled) sumHint = { cls: 'warn', text: '⚠ 四家合计 ' + fmt.signed(sum) + ' 元，应为 0' }
-      else sumHint = { cls: 'idle', text: '麻友金额没记全，不参与合计校验' }
-
+      const sumHint = money.checkTotal([g.myAmount].concat(players.map(p => p.amount)))
       this.setData({
         loading: false,
         amtText: fmt.signed(g.myAmount),
         tone: fmt.tone(g.myAmount),
-        tag: (g.myAmount > 0 ? '胜' : g.myAmount < 0 ? '负' : '平') + ' · ' + fmt.mdwCN(d.date) + ' ' + d.time,
-        timeText: fmt.mdwCN(d.date) + ' ' + d.time,
+        scoreSessionId: g.scoreSessionId || 0,
+        timeText: d.date.slice(0, 4) + '年' + fmt.mdwCN(d.date) + ' ' + d.time,
         location: g.location || '',
         remark: g.remark || '',
         players,
@@ -71,8 +66,8 @@ Page({
     }
   },
 
-  back() {
-    wx.navigateBack({ fail: () => wx.switchTab({ url: '/pages/home/home' }) })
+  openScore() {
+    wx.navigateTo({ url: '/pages/score/score?id=' + this.data.scoreSessionId })
   },
 
   edit() {
@@ -82,7 +77,8 @@ Page({
   remove() {
     wx.showModal({
       title: '删除这一场？',
-      content: '删除后不计入任何统计。',
+      content: this.data.scoreSessionId ? '只移除你账本里的记录，原计分局和其他人的战绩会保留。' : '删除后无法恢复，相关统计也会更新。',
+      confirmText: '删除',
       confirmColor: '#C4453B',
       success: async res => {
         if (!res.confirm) return

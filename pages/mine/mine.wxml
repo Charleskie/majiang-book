@@ -1,88 +1,67 @@
 <view class="pad">
-  <view wx:if="{{error}}" class="sum-hint warn" style="margin:0 0 18rpx" bindtap="retry">{{error}}，点此重试</view>
-
-  <view class="me-hero">
-    <view class="me-top">
-      <button class="me-av-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
-        <image wx:if="{{userAvatar}}" class="me-av-img" src="{{userAvatar}}" mode="aspectFill" />
-        <view wx:else class="me-av">🀄</view>
-      </button>
-      <view class="me-info" bindtap="openProfile">
-        <view class="me-nm">{{nickname}}</view>
-        <view class="me-sub">{{userAvatar ? '点击修改头像和昵称' : '点击设置微信头像和昵称'}}</view>
-      </view>
-      <text class="me-chev" bindtap="openProfile">›</text>
+  <view wx:if="{{error}}" class="sum-hint warn" bindtap="retry">{{error}}，点此重试</view>
+  <view class="me-top">
+    <button class="me-av-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar" aria-label="更换头像">
+      <image wx:if="{{userAvatar}}" class="me-av-img" src="{{userAvatar}}" mode="aspectFill" />
+      <image wx:else class="me-default" src="/assets/ui/tile.svg" />
+    </button>
+    <view class="me-info" bindtap="openProfile">
+      <view class="me-nm truncate">{{nickname}}</view>
+      <view class="me-sub">编辑个人资料</view>
     </view>
-    <view class="me-stats">
-      <view class="it">
-        <view class="k">总场次</view>
-        <view class="v">{{me.count}}</view>
-      </view>
-      <view class="it">
-        <view class="k">总输赢</view>
-        <view class="v {{me.netTone}}">{{me.netText}}</view>
-      </view>
-      <view class="it">
-        <view class="k">胜率</view>
-        <view class="v">{{me.winRate}}</view>
-      </view>
-    </view>
+    <view class="action" bindtap="openProfile"><view class="arrow"></view></view>
   </view>
 
-  <view class="card" style="margin-bottom:24rpx">
+  <view class="card">
     <view class="li-row" bindtap="goStats">
-      <text class="ico">📈</text>
-      <view class="grow">我的战绩<text class="s">连胜纪录、最佳月份</text></view>
-      <text class="chev">›</text>
-    </view>
-    <view class="li-row" bindtap="openFriendShare">
-      <text class="ico">👀</text>
-      <view class="grow">麻友战绩共享<text class="s">{{friendShareOn ? '已对指定麻友开启 · 点击管理' : '未开启 · 可对指定麻友开启'}}</text></view>
-      <text class="chev">›</text>
+      <view class="grow">我的战绩</view>
+      <text class="state">{{me.count}} 场 · 胜率 {{me.winRate}}</text><text class="arrow"></text>
     </view>
     <view class="li-row" bindtap="goScore">
-      <text class="ico">🧮</text>
-      <view class="grow">多人计分<text class="s">选麻友开一局，多轮计分并自动写入战绩</text></view>
-      <text class="chev">›</text>
+      <view class="grow">多人计分</view><text class="arrow"></text>
+    </view>
+    <view class="li-row" bindtap="openFriendShare">
+      <view class="grow">麻友战绩共享</view>
+      <text class="state">{{friendShareOn ? '已开启' : '未开启'}}</text><text class="arrow"></text>
     </view>
   </view>
 
   <view class="sec-head">
-    <text class="t">麻友管理</text>
-    <text class="link" bindtap="openAdd">+ 新增麻友</text>
+    <text class="t">麻友 <text class="count">{{friends.length}}</text></text>
+    <view class="action" bindtap="openAdd">＋ 手动添加</view>
   </view>
-  <view class="card" style="margin-bottom:24rpx">
-    <view wx:for="{{friends}}" wx:key="id" class="friend-row" data-id="{{item.id}}" bindtap="openEdit">
+  <view class="card">
+    <view class="li-row invite-friend" bindtap="openInvite">
+      <image src="/assets/ui/people.svg" />
+      <view class="grow">邀请微信好友</view><text class="arrow"></text>
+    </view>
+    <view wx:if="{{friends.length > 8}}" class="search">
+      <input class="f-input" placeholder="搜索昵称或备注" value="{{search}}" bindinput="onSearch" />
+    </view>
+    <view wx:for="{{visibleFriends}}" wx:key="id" class="friend-row" data-id="{{item.id}}" bindtap="openEdit">
       <image wx:if="{{item.avatarUrl}}" class="friend-av" src="{{item.avatarUrl}}" mode="aspectFill" />
       <view wx:else class="friend-av" style="{{item.avatarBg}}">{{item.avatarText}}</view>
       <view class="friend-nm">
-        <view class="n">{{item.name}}</view>
-        <text class="s">{{item.sub}}</text>
+        <view class="n truncate">{{item.name}}</view>
+        <text wx:if="{{item.sub}}" class="s truncate">{{item.sub}}</text>
       </view>
-      <text class="chev" style="color:#C9CFC9;font-size:32rpx">›</text>
+      <text wx:if="{{item.linked}}" class="state">已绑定</text>
+      <text class="arrow"></text>
     </view>
-    <view class="add-friend" bindtap="openAdd">+ 添加麻友</view>
-    <view class="add-friend invite-friend" bindtap="openInvite">👋 添加微信好友为麻友</view>
+    <view wx:if="{{search && !visibleFriends.length}}" class="empty">没有匹配的麻友</view>
   </view>
 
-  <view class="card" style="margin-bottom:24rpx">
+  <view class="card settings">
     <button class="li-row share-row" open-type="share">
-      <text class="ico">📤</text>
-      <view class="grow">分享给好友<text class="s">把来一局麻推荐给牌友</text></view>
-      <text class="chev">›</text>
+      <view class="grow">推荐小程序给好友</view><text class="arrow"></text>
     </button>
     <view class="li-row" bindtap="openPrivacy">
-      <text class="ico">🔒</text>
-      <view class="grow">用户隐私保护指引<text class="s">我们如何收集和保护你的信息</text></view>
-      <text class="chev">›</text>
+      <view class="grow">隐私保护指引</view><text class="arrow"></text>
     </view>
     <view class="li-row" bindtap="about">
-      <text class="ico">🀄</text>
-      <view class="grow">关于来一局麻<text class="s">v1 · 数据按账号隔离</text></view>
-      <text class="chev">›</text>
+      <view class="grow">关于来一局麻</view><text class="arrow"></text>
     </view>
   </view>
-
   <view class="footer-space"></view>
 </view>
 
@@ -93,7 +72,7 @@
     <view class="f-label">微信头像</view>
     <button class="avatar-pick-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
       <image wx:if="{{userAvatar}}" class="avatar-pick-img" src="{{userAvatar}}" mode="aspectFill" />
-      <view wx:else class="avatar-pick-ph">🀄</view>
+      <image wx:else class="avatar-pick-img" src="/assets/ui/tile.svg" />
       <view class="avatar-pick-main">{{userAvatar ? '更换微信头像' : '选择微信头像'}}</view>
       <text class="avatar-pick-chev">›</text>
     </button>
@@ -121,8 +100,8 @@
     <view class="f-label">备注 <text class="opt">可选</text></view>
     <input class="f-input" maxlength="200" placeholder="比如 楼下茶馆常客" value="{{sheet.remark}}" bindinput="onSheetField" data-field="remark" />
     <view class="sheet-actions">
-      <button class="btn" bindtap="saveSheet">保存</button>
-      <button wx:if="{{sheet.mode === 'edit'}}" class="btn danger" bindtap="removeSheet">删除</button>
+      <button class="btn" bindtap="saveSheet" disabled="{{savingSheet}}">保存</button>
+      <button wx:if="{{sheet.mode === 'edit'}}" class="btn danger" bindtap="removeSheet" disabled="{{savingSheet}}">删除</button>
     </view>
   </view>
 </view>
@@ -132,7 +111,7 @@
   <view class="sheet" catchtap="noop">
     <block wx:if="{{invite.mode === 'direct'}}">
       <view class="h3">添加微信好友为麻友</view>
-      <view class="invite-direct-tip">把邀请卡片转发给微信好友，对方点开并同意后，会直接用 TA 的微信头像和昵称成为你的麻友；你也会出现在对方的麻友列表里，不需要提前手动新增麻友。</view>
+      <view class="invite-direct-tip">对方点开卡片同意后，你们会互相添加为麻友，并同步昵称和头像。</view>
 
       <block wx:if="{{invite.loading}}">
         <view class="invite-loading">正在准备邀请卡片…</view>
@@ -150,17 +129,17 @@
         <view class="invite-tip">邀请 7 天内有效，仅第一位同意的微信好友生效</view>
       </block>
 
-      <view class="invite-alt" bindtap="openBindInvite">已有手动添加的麻友？绑定 TA 的微信 ›</view>
+      <view wx:if="{{invite.friendOptions.length}}" class="invite-alt" bindtap="openBindInvite">绑定已有麻友的微信 ›</view>
     </block>
 
     <block wx:else>
       <view class="h3">绑定已有麻友</view>
-      <view class="invite-direct-tip">选择之前手动添加的麻友，生成绑定邀请发给 TA；对方同意后，昵称和头像会自动同步为对方的微信资料。</view>
+      <view class="invite-direct-tip">选一位手动添加的麻友。对方同意后会同步昵称和头像，保留过往记录。</view>
       <view class="invite-opts">
         <view wx:for="{{invite.friendOptions}}" wx:key="id" class="invite-opt {{invite.target === item.id ? 'on' : ''}}" data-v="{{item.id}}" bindtap="pickInviteTarget">
           <view class="radio"></view>
           <view class="grow">
-            <view class="t1">绑定到已有麻友：{{item.name}}</view>
+            <view class="t1">{{item.name}}</view>
           </view>
         </view>
       </view>

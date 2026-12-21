@@ -7,7 +7,7 @@ Node.js 18+ + Express + SQLite（better-sqlite3），实现 `docs/design.md` 第
 要求：Node.js >= 18、npm。
 
 ```bash
-cd backend
+cd server
 npm install
 npm run seed        # 可选：写入演示账号 dev-demo 的麻友与场次（可重复执行，会重置该账号数据）
 npm run start:demo  # 本地演示：自动 ALLOW_DEV_LOGIN=1，默认端口 3000
@@ -24,7 +24,7 @@ curl -X POST http://127.0.0.1:3000/api/login \
 ```
 
 登录返回 `{token, user}`，之后所有请求带 `Authorization: Bearer <token>`。
-数据库默认 `backend/data/ledger.db`，首次启动自动建表。
+数据库默认 `server/data/ledger.db`，首次启动自动建表。
 
 开发模式（文件变更自动重启）：
 
@@ -38,17 +38,15 @@ npm run dev
 npm test
 ```
 
-- 使用 Node 内置 `node:test`，内存 SQLite，不依赖外部服务。
-- `npm test` 会自动带上 `ALLOW_DEV_LOGIN=1`（`test/helpers.js` 里也兜底设置），测试不会受登录开关影响。
-- 覆盖：金额换算、时间/报表周期、token、登录鉴权与 dev- 登录开关、数据隔离、麻友与场次 CRUD、软删规则、日历、周/月/年报、战绩与麻友排行。
-- 当前结果：**61 passed / 0 failed**（默认时区与 `TZ=UTC`、`TZ=America/New_York` 下均通过）。
+- 使用 Node 内置 `node:test` 和内存 SQLite，接口测试仅监听本机随机端口。
+- 接口测试覆盖最近场次的排序、日期筛选、账号隔离和多人战绩关联。另有小程序金额、补差、报表、日期和分享数据测试，直接引用仓库根目录的 `utils/`。
 
 ## 环境变量
 
 | 变量 | 默认值 | 说明 |
 | --- | --- | --- |
 | `PORT` | `3000` | 监听端口 |
-| `DB_FILE` | `backend/data/ledger.db` | SQLite 文件路径 |
+| `DB_FILE` | `server/data/ledger.db` | SQLite 文件路径 |
 | `TOKEN_SECRET` | 内置开发值 | token HMAC 密钥，生产必须修改 |
 | `WX_APPID` / `WX_SECRET` | 空 | 微信小程序登录参数，非 dev- code 需要 |
 | `ALLOW_DEV_LOGIN` | 未设置（关闭） | 设为 `1` 才允许 `dev-` 测试登录；否则 `dev-` code 返回 400。生产环境不要设置。 |
@@ -56,7 +54,7 @@ npm test
 ## 目录结构
 
 ```
-backend/
+server/
 ├── src/
 │   ├── app.js              # 创建 Express 应用（测试可注入内存库）
 │   ├── server.js           # 启动入口
@@ -91,8 +89,8 @@ backend/
 | POST | `/api/friends` | `{name, avatar?, remark?}`（昵称 trim 后 1~20 字符，未删麻友不可重名） |
 | PUT | `/api/friends/:id` | 部分字段更新（`name/avatar/remark`） |
 | DELETE | `/api/friends/:id` | 软删；重复删除 404 |
-| GET | `/api/games` | `?date=YYYY-MM-DD` 或 `?from=&to=`（两者互斥，`from>to` 400） |
-| GET | `/api/games/:id` | 单场详情 |
+| GET | `/api/games` | 可用 `date=YYYY-MM-DD` 或 `from=&to=` 筛选（互斥）。可另传 `recent=1~100` 取最近 N 场，仍按时间和 ID 升序返回 |
+| GET | `/api/games/:id` | 单场详情。由计分局写入时附带当前用户的 `scoreSessionId` |
 | POST | `/api/games` | `{playedAt?, location?, myAmount, remark?, players:[{friendId, amount?}]}`，players 1~3 人；`players[].amount` 只接受 number |
 | PUT | `/api/games/:id` | 部分更新；传 `players` 时整体替换 |
 | DELETE | `/api/games/:id` | 软删；重复删除 404 |
@@ -113,7 +111,7 @@ backend/
 - `trend`：周报 7 天（label 周一~周日）、月报按当月天数（label「N日」）、年报 12 个月（label「N月」）。
 - 报表 `friends` 排行按同场次数降序、`friendId` 升序。
 - `stats/friends`：返回全部未删麻友（从未同场 `count = 0`）+ 有历史场次的已删麻友（`deleted: true`）；`friendNet` 只汇总记录了该麻友金额的场次，全部未填为 `null`。
-- 「四家合计应为 0」由前端提示，接口不拦截、不返回 warn。
+- 合计按实际人数由前端核对，未平账也允许保存。
 - `played_at` 允许未来时间，不校验。
 
 ## 数据模型
@@ -147,7 +145,7 @@ game_player(id, game_id, friend_id, amount)   -- amount 为 NULL 表示未记录
 6. `avatar` 额外限制 ≤ 100 字符（方案未规定）；昵称 20、备注/地点 200 按 Q14。
 7. `/api` 下未匹配的路径统一返回 404，不做鉴权。
 8. `dev-` 前缀登录默认关闭，仅 `ALLOW_DEV_LOGIN=1` 时开启（否则 400）；非 `dev-` code 且未配置 `WX_APPID/WX_SECRET` 时返回 500。
-9. `GET /api/games` 无分页参数，返回全部匹配记录（个人数据量小）。
+9. `GET /api/games` 默认返回全部匹配记录，首页使用 `?recent=5`。
 10. 金额两位小数校验使用 `1e-6` 浮点容差（例如 `0.1+0.2` 的浮点尾差可接受，`12.345` 拒绝）。
 
 ## 常见问题

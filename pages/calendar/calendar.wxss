@@ -1,1 +1,26 @@
-/* 日历样式在 app.wxss */
+.cal-head, .cal-sum, .week, .cal-grid { display: flex; align-items: center; }
+.cal-head { margin: 18rpx -20rpx 18rpx 4rpx; }
+.cal-head picker { margin-right: auto; }
+.month-name { padding: 14rpx 0; font-size: 39rpx; font-weight: 650; }
+.month-name .arrow { transform: rotate(135deg); margin: 0 0 12rpx 18rpx; }
+.cal-head .action { margin-right: 16rpx; }
+.icon-btn .arrow { width: 20rpx; height: 20rpx; color: var(--ink2); }
+.calendar { padding: 0 12rpx 18rpx; }
+.cal-sum { justify-content: space-between; padding: 30rpx 18rpx; }
+.caption, .days { font-size: 26rpx; color: var(--ink2); }
+.cal-sum .amount { font-size: 54rpx; line-height: 1.2; margin-top: 8rpx; }
+.cal-sum .long { font-size: 40rpx; }
+.days { align-self: flex-end; margin-bottom: 6rpx; }
+.week { padding: 22rpx 0; border-top: 1rpx solid var(--line); font-size: 24rpx; color: var(--ink3); }
+.week view { flex: 1; text-align: center; }
+.cal-grid { flex-wrap: wrap; }
+.cal-cell {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: 14.2857%; height: 116rpx; border-top: 1rpx solid var(--line);
+}
+.dnum { width: 54rpx; height: 54rpx; line-height: 54rpx; text-align: center; font-size: 30rpx; border-radius: 50%; }
+.has .dnum { font-weight: 650; }
+.today .dnum { background: var(--green); color: white; }
+.damt { height: 32rpx; line-height: 32rpx; font-size: 23rpx; font-weight: 600; white-space: nowrap; }
+.damt.small { font-size: 20rpx; }
+.cal-cell:active { background: var(--soft); }

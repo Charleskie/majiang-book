@@ -1,43 +1,36 @@
 <view class="pad">
   <view class="cal-head">
-    <view class="icon-btn" bindtap="prevMonth">‹</view>
-    <view class="tt">{{monthTitle}}</view>
-    <view class="icon-btn" bindtap="nextMonth">›</view>
+    <picker mode="date" fields="month" start="1970-01" end="2200-12" value="{{month}}" bindchange="pickMonth">
+      <view class="month-name">{{monthTitle}}<text class="arrow"></text></view>
+    </picker>
+    <view wx:if="{{!current}}" class="action" bindtap="thisMonth">回本月</view>
+    <view class="icon-btn" aria-label="上个月" bindtap="prevMonth"><view class="arrow back"></view></view>
+    <view class="icon-btn" aria-label="下个月" bindtap="nextMonth"><view class="arrow"></view></view>
   </view>
-
-  <view class="cal-week">
-    <view class="w">一</view>
-    <view class="w">二</view>
-    <view class="w">三</view>
-    <view class="w">四</view>
-    <view class="w">五</view>
-    <view class="w">六</view>
-    <view class="w">日</view>
-  </view>
-
-  <view class="cal-grid">
-    <view
-      wx:for="{{cells}}"
-      wx:key="index"
-      class="cal-cell {{item.empty ? 'empty' : ''}} {{item.has ? 'has' : ''}} {{item.today ? 'today' : ''}}"
-      data-date="{{item.date}}"
-      bindtap="tapDay"
-    >
-      <block wx:if="{{!item.empty}}">
-        <view class="dnum">{{item.day}}</view>
-        <view wx:if="{{item.has}}" class="damt {{item.tone}}">{{item.netText}}</view>
-      </block>
+  <view wx:if="{{loading}}" class="card loading">正在加载…</view>
+  <view wx:elif="{{error}}" class="card empty">{{error}}<button class="btn ghost" bindtap="load">重新加载</button></view>
+  <block wx:else>
+    <view class="card calendar">
+      <view class="cal-sum">
+        <view>
+          <view class="caption">月净输赢（元）</view>
+          <view class="amount {{monthTone}} {{monthNetText.length > 11 ? 'long' : ''}}">{{monthNetText}}</view>
+        </view>
+        <view class="days">{{dayCount}} 天 · {{monthCount}} 场</view>
+      </view>
+      <view class="week">
+        <view wx:for="{{['一','二','三','四','五','六','日']}}" wx:key="*this">{{item}}</view>
+      </view>
+      <view class="cal-grid">
+        <view wx:for="{{cells}}" wx:key="key" class="cal-cell {{item.today ? 'today' : ''}} {{item.has ? 'has' : ''}}"
+          data-date="{{item.date}}" bindtap="tapDay">
+          <block wx:if="{{!item.empty}}">
+            <view class="dnum">{{item.day}}</view>
+            <view class="damt {{item.tone}} {{item.netText.length > 5 ? 'small' : ''}}">{{item.netText}}</view>
+          </block>
+        </view>
+      </view>
     </view>
-  </view>
-
-  <view class="cal-sum">
-    <text>本月合计 · {{monthCount}} 场</text>
-    <text class="v {{monthTone}}">{{monthNetText}}</text>
-  </view>
-
-  <view wx:if="{{loading}}" class="loading">加载中…</view>
-  <view wx:elif="{{error}}" class="empty">{{error}}</view>
-  <view wx:else class="cal-tip">👆 点任意日期看当天场次</view>
-
-  <view class="footer-space"></view>
+    <view class="cal-tip">{{monthCount ? '点有记录的日期看明细，点空白日期补记' : '这个月还没记录，点日期就能记一场'}}</view>
+  </block>
 </view>

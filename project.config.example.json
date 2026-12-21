@@ -5,6 +5,10 @@
     "ignore": [
       {
         "type": "folder",
+        "value": "server"
+      },
+      {
+        "type": "folder",
         "value": "prototype"
       },
       {

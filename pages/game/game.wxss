@@ -1,1 +1,15 @@
-/* 场次详情样式在 app.wxss */
+.game-summary { text-align: center; color: var(--ink2); font-size: 26rpx; padding: 38rpx 0 46rpx; }
+.game-summary .amount { font-size: 72rpx; line-height: 1.3; margin: 14rpx 0; }
+.receipt { padding: 10rpx 30rpx 30rpx; }
+.source, .info-row, .pl-row { display: flex; align-items: center; justify-content: space-between; min-height: 90rpx; }
+.source { color: var(--green); font-weight: 600; }
+.info-row { color: var(--ink2); padding: 20rpx 0; border-bottom: 1rpx solid var(--line); }
+.desc { max-width: 78%; color: var(--ink); text-align: right; word-break: break-all; }
+.caption { font-weight: 600; font-size: 30rpx; margin: 26rpx 0 10rpx; }
+.pl-row .av { width: 58rpx; height: 58rpx; margin-right: 18rpx; }
+.pl-row .name { flex: 1; min-width: 0; margin-right: 16rpx; word-break: break-all; }
+.pl-row .amount { font-size: 32rpx; }
+.unfilled { font-size: 25rpx; color: var(--ink3); }
+.sum-hint.idle { border-top: 1rpx dashed var(--line); padding-top: 24rpx; }
+.detail-actions { margin: 32rpx 0 calc(28rpx + env(safe-area-inset-bottom)); }
+.delete { color: var(--lose); padding: 30rpx 0; text-align: center; }

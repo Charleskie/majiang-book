@@ -3,21 +3,17 @@ const api = require('../../utils/api')
 const share = require('../../utils/share')
 const avatarUtil = require('../../utils/avatar')
 
+const summary = require('../../utils/summary')
+const money = require('../../utils/amount')
+
 const PERIOD_NAMES = { day: '单日', week: '单周', month: '单月' }
 
 function periodName(period) {
   return PERIOD_NAMES[period] || '战绩'
 }
 
-function rangeLabelOf(period, range) {
-  const r = range || {}
-  if (period === 'day') return fmt.mdwCN(r.from)
-  if (period === 'week') return fmt.mdCN(r.from) + ' - ' + fmt.mdCN(r.to)
-  return fmt.monthCN(String(r.from || '').slice(0, 7))
-}
-
 function shareRangeLabel(period, date) {
-  return rangeLabelOf(period, fmt.periodRange(period, date))
+  return fmt.periodLabel(period, fmt.periodRange(period, date))
 }
 
 function ownerNamePrefix() {
@@ -26,7 +22,7 @@ function ownerNamePrefix() {
 }
 
 function buildShareTitle(period, range) {
-  return ownerNamePrefix() + periodName(period) + '战绩｜' + rangeLabelOf(period, range)
+  return ownerNamePrefix() + periodName(period) + '战绩｜' + fmt.periodLabel(period, range)
 }
 
 function emptyShareSheet() {
@@ -37,6 +33,9 @@ function emptyShareSheet() {
     date: today,
     rangeLabel: shareRangeLabel('day', today),
     friendOptions: [],
+    friendsLoading: false,
+    friendsError: false,
+    selectedCount: 0,
     loading: false,
     ready: false,
     token: '',
@@ -49,6 +48,7 @@ function emptyShareSheet() {
 
 Page({
   onShareAppMessage: share.onShareAppMessage,
+  selectPoint: summary.selectPoint,
 
   data: {
     tab: 'me',
@@ -64,7 +64,12 @@ Page({
   },
 
   onShow() {
-    this.load()
+    const global = getApp().globalData
+    if (global.statsTab) {
+      this.setData({ tab: global.statsTab })
+      delete global.statsTab
+    }
+    return this.load()
   },
 
   noop() {},
@@ -77,65 +82,59 @@ Page({
   },
 
   async load() {
+    const request = this._request = (this._request || 0) + 1
     this.setData({ loading: true, error: '' })
     try {
       await getApp().ensureLogin()
-      if (this.data.tab === 'me') await this.loadMe()
-      else if (this.data.tab === 'friends') await this.loadFriends()
-      else await this.loadShareTab()
+      if (request !== this._request) return
+      if (this.data.tab === 'me') await this.loadMe(request)
+      else if (this.data.tab === 'friends') await this.loadFriends(request)
+      else await this.loadShareTab(request)
+      if (request !== this._request) return
       this.setData({ loading: false })
-      if (this.data.tab !== 'share') this.refreshUnread()
+      if (this.data.tab !== 'share') this.refreshUnread(request)
     } catch (err) {
+      if (request !== this._request) return
       this.setData({ loading: false, error: err.message || '加载失败' })
     }
   },
 
-  async refreshUnread() {
+  async refreshUnread(request) {
     try {
       const d = await api.get('/shares/received')
+      if (request !== this._request) return
       this.setData({ shareUnread: (d && d.unread) || 0 })
     } catch (e) {}
   },
 
-  async loadMe() {
-    const [me, games, fsOverview] = await Promise.all([
-      api.get('/stats/me'),
-      api.get('/games'),
-      api.get('/friend-share')
-    ])
-    const best = me.bestMonth
-    const worst = me.worstMonth
-    const count = me.count
-
-    // 近 6 个月
+  async loadMe(request = this._request) {
     const base = fmt.parseDate(fmt.todayStr())
+    const from = fmt.dateStr(new Date(base.getFullYear(), base.getMonth() - 5, 1))
+    const to = fmt.monthRange(fmt.dateStr(base)).to
+    const [me, fsOverview] = await Promise.all([
+      api.get('/stats/me'), api.get('/friend-share')
+    ])
+    const games = me.count ? await api.get('/games?from=' + from + '&to=' + to) : []
+    if (request !== this._request) return
     const months = []
+    const byMonth = {}
     for (let i = 5; i >= 0; i--) {
       const d = new Date(base.getFullYear(), base.getMonth() - i, 1)
-      const key = d.getFullYear() + '-' + fmt.pad2(d.getMonth() + 1)
-      let net = 0
-      games.forEach(g => {
-        if (fmt.splitPlayedAt(g.playedAt).date.slice(0, 7) === key) net += g.myAmount
-      })
-      months.push({ label: (d.getMonth() + 1) + '月', net })
+      const month = { label: (d.getMonth() + 1) + '月', net: 0, count: 0 }
+      months.push(month)
+      byMonth[fmt.dateStr(d).slice(0, 7)] = month
     }
-    const maxAbs = Math.max.apply(null, months.map(m => Math.abs(m.net)).concat([1]))
-    const trend = months.map(m => ({
-      label: m.label,
-      net: m.net,
-      tone: m.net > 0 ? 'pos' : 'neg',
-      h: m.net === 0 ? 0 : Math.max(3, Math.round((Math.abs(m.net) / maxAbs) * 48))
-    }))
-
-    this.setData({
-      me: {
-        netText: fmt.signed(me.net),
-        netTone: fmt.tone(me.net),
-        count,
-        winRate: fmt.pct(me.winRate),
-        win: me.win,
-        lose: me.lose,
-        draw: me.draw,
+    games.forEach(g => {
+      const month = byMonth[g.playedAt.slice(0, 7)]
+      if (!month) return
+      month.count++
+      month.net += money.cents(g.myAmount)
+    })
+    months.forEach(m => { m.net /= 100 })
+    const best = me.bestMonth
+    const worst = me.worstMonth
+    this.setData(Object.assign({
+      me: Object.assign(summary.totals(me), {
         winStreak: me.longestWinStreak,
         loseStreak: me.longestLoseStreak,
         bestText: best ? fmt.signed(best.net) : '—',
@@ -144,14 +143,14 @@ Page({
         worstText: worst ? fmt.signed(worst.net) : '—',
         worstTone: worst ? fmt.tone(worst.net) : '',
         worstLabel: worst ? fmt.monthCN(worst.month) : ''
-      },
-      trend,
+      }),
       friendShareOn: !!(fsOverview && fsOverview.sharedCount > 0)
-    })
+    }, summary.chart(months)))
   },
 
-  async loadFriends() {
+  async loadFriends(request = this._request) {
     const [list, raw] = await Promise.all([api.get('/stats/friends'), api.get('/friends')])
+    if (request !== this._request) return
     const avMap = {}
     raw.forEach(f => { avMap[f.id] = f.avatar })
     const friends = list.map(f => {
@@ -162,7 +161,7 @@ Page({
         name: f.name,
         deleted: !!f.deleted,
         count: f.count,
-        myWinRate: fmt.pct(f.myWinRate),
+        myWinRate: f.count ? fmt.pct(f.myWinRate) : '—',
         myNetText: fmt.signed(f.myNet),
         myNetTone: fmt.tone(f.myNet),
         friendNetText: f.friendNet == null ? '麻友输赢未记录' : '麻友 ' + fmt.signed(f.friendNet),
@@ -174,8 +173,9 @@ Page({
     this.setData({ friends })
   },
 
-  async loadShareTab() {
+  async loadShareTab(request = this._request) {
     const [recv, mineRes] = await Promise.all([api.get('/shares/received'), api.get('/shares/mine')])
+    if (request !== this._request) return
     const recvData = recv || {}
     const received = (recvData.items || []).map(it => {
       const owner = it.owner || {}
@@ -189,7 +189,7 @@ Page({
         avatarBg: av.avatarBg,
         avatarUrl: av.avatarUrl,
         periodName: periodName(it.period),
-        rangeLabel: rangeLabelOf(it.period, it.range),
+        rangeLabel: fmt.periodLabel(it.period, it.range),
         summaryText: '净输赢 ' + fmt.signed(sum.net) + ' · ' + (sum.count || 0) + ' 场',
         unread: !!it.unread
       }
@@ -204,7 +204,7 @@ Page({
         token: it.token,
         path: it.path || ('/pages/share/share?t=' + it.token),
         periodName: periodName(it.period),
-        rangeLabel: rangeLabelOf(it.period, it.range),
+        rangeLabel: fmt.periodLabel(it.period, it.range),
         expired: !!it.expired,
         active: !!it.active,
         statusText: it.expired ? '已过期' : '有效中',
@@ -217,6 +217,10 @@ Page({
       shareData: { received, mine },
       shareUnread: recvData.unread || 0
     })
+  },
+
+  goMine() {
+    wx.switchTab({ url: '/pages/mine/mine' })
   },
 
   goFriend(e) {
@@ -240,22 +244,31 @@ Page({
   },
 
   async loadShareFriends() {
+    const request = this._friendsRequest = (this._friendsRequest || 0) + 1
+    this.setData({ 'shareSheet.friendsLoading': true, 'shareSheet.friendsError': false })
     try {
       await getApp().ensureLogin()
       const list = await api.get('/friends')
-      if (!this.data.shareSheet.show) return
+      if (!this.data.shareSheet.show || request !== this._friendsRequest) return
       const friendOptions = (list || [])
         .filter(f => f.linked)
         .map(f => ({ id: f.id, name: f.name, checked: false }))
-      this.setData({ 'shareSheet.friendOptions': friendOptions })
-    } catch (e) {}
+      this.setData({ 'shareSheet.friendOptions': friendOptions, 'shareSheet.friendsLoading': false })
+    } catch (e) {
+      if (!this.data.shareSheet.show || request !== this._friendsRequest) return
+      this.setData({ 'shareSheet.friendsError': true, 'shareSheet.friendsLoading': false })
+    }
   },
 
   closeShareSheet() {
-    this.setData({ ['shareSheet.show']: false })
+    if (this.data.shareSheet.loading) return
+    this.setData({ 'shareSheet.show': false })
+    if (this.data.tab === 'share' && this._changed) this.load()
+    this._changed = false
   },
 
   pickSharePeriod(e) {
+    if (this.data.shareSheet.loading) return
     const period = e.currentTarget.dataset.v
     if (period === this.data.shareSheet.period) return
     const date = this.data.shareSheet.date || fmt.todayStr()
@@ -272,6 +285,7 @@ Page({
   },
 
   shiftShareDate(step) {
+    if (this.data.shareSheet.loading) return
     const s = this.data.shareSheet
     const date = fmt.shiftPeriod(s.period, s.date || fmt.todayStr(), step)
     this.setData({
@@ -295,12 +309,14 @@ Page({
   },
 
   toggleShareFriend(e) {
+    if (this.data.shareSheet.loading) return
     const id = Number(e.currentTarget.dataset.id)
     const options = this.data.shareSheet.friendOptions.map(f =>
       f.id === id ? Object.assign({}, f, { checked: !f.checked }) : f
     )
     this.setData({
       'shareSheet.friendOptions': options,
+      'shareSheet.selectedCount': options.filter(f => f.checked).length,
       'shareSheet.ready': false,
       'shareSheet.token': '',
       'shareSheet.path': '',
@@ -317,6 +333,7 @@ Page({
     try {
       const friendIds = s.friendOptions.filter(f => f.checked).map(f => f.id)
       const d = await api.post('/shares', { period: s.period, date: s.date, friendIds })
+      this._changed = true
       const delivered = d.delivered || []
       const skipped = d.skipped || []
       let deliveredText = ''

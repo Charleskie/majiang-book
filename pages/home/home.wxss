@@ -1,1 +1,28 @@
-/* 首页样式都在 app.wxss */
+page { background: white; }
+.book { background: var(--bg); padding: 22rpx 40rpx 38rpx; }
+.cover { display: flex; align-items: center; justify-content: space-between; margin-bottom: 34rpx; }
+.balance { flex: 1; min-width: 0; }
+.balance-label { display: inline-flex; align-items: center; height: 70rpx; font-size: 27rpx; color: var(--ink2); padding-right: 24rpx; }
+.eye { width: 36rpx; height: 36rpx; margin-left: 4rpx; }
+.balance-value { font-size: 86rpx; line-height: 1.18; letter-spacing: -2.5rpx; font-weight: 700; }
+.balance-value.small { font-size: 60rpx; letter-spacing: -1.5rpx; line-height: 1.65; }
+.balance-value.tiny { font-size: 46rpx; line-height: 2.1; }
+.balance-meta { display: flex; align-items: center; color: var(--ink2); font-size: 26rpx; margin-top: 14rpx; }
+.meta-rule { height: 22rpx; width: 2rpx; background: #c5cec4; margin: 0 18rpx; }
+.tiles { width: 242rpx; height: 180rpx; margin: 20rpx -4rpx 0 0; }
+.week-row {
+  display: flex; align-items: center; flex-wrap: wrap; min-height: 100rpx;
+  border-top: 1rpx solid #d9dfd6; color: var(--ink2); font-size: 26rpx;
+}
+.week-value { font-size: 32rpx; margin-left: 22rpx; }
+.week-value.compact { font-size: 25rpx; margin-left: 12rpx; }
+.week-meta { margin-left: auto; font-size: 25rpx; margin-right: 10rpx; }
+.home-actions { display: flex; gap: 22rpx; margin-top: 12rpx; }
+.home-actions .btn { flex: 1; height: 100rpx; font-size: 32rpx; }
+.home-actions .multi { color: var(--green); background: #e1ede5; }
+.home-actions image { width: 42rpx; height: 42rpx; }
+.ledger { padding: 20rpx 40rpx 36rpx; background: white; }
+.ledger .sec-head, .ledger .g-row { margin: 0; }
+.ledger .sec-head .t { font-size: 34rpx; }
+.ledger .g-date { width: 86rpx; }
+.pressed { opacity: .65; }

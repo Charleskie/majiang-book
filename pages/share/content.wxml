@@ -1,0 +1,35 @@
+<import src="../../templates/summary.wxml" />
+<view class="sh-owner">
+  <image wx:if="{{avatarUrl}}" class="friend-av" src="{{avatarUrl}}" mode="aspectFill" />
+  <view wx:else class="friend-av" style="{{avatarBg}}">{{avatarText}}</view>
+  <view class="friend-nm">
+    <view class="n truncate">{{ownerName}}</view>
+    <view class="s">{{friendId ? '已向你开启共享' : periodName + '战绩 · ' + rangeLabel}}</view>
+  </view>
+</view>
+<template is="total" data="{{value: summary, label: '本期'}}" />
+<template wx:if="{{showTrend && summary.count}}" is="chart" data="{{trend, point, title: trendTitle}}" />
+<template wx:if="{{summary.count}}" is="metrics" data="{{value: summary}}" />
+<block wx:if="{{showGames}}">
+  <view class="sec-head">
+    <text class="t">当天牌局</text>
+    <text class="link">{{summary.count}} 场</text>
+  </view>
+  <view class="card sh-games">
+    <view wx:for="{{games}}" wx:key="key" class="sh-game">
+      <view class="sh-game-top">
+        <text class="sh-time">{{item.time}}</text>
+        <text wx:if="{{item.location}}" class="sh-loc">{{item.location}}</text>
+        <text class="sh-amt {{item.myTone}}">{{item.myText}}</text>
+      </view>
+      <view class="sh-players">{{item.playersText}}</view>
+      <view wx:if="{{item.remark}}" class="sh-remark">{{item.remark}}</view>
+    </view>
+    <view wx:if="{{!games.length}}" class="empty">这天没有牌局记录</view>
+  </view>
+</block>
+<template wx:if="{{rankCount.length}}" is="ranking" data="{{rankCount, rankWin, byWin, person: '对方'}}" />
+<view class="sh-note">
+  <view>{{note}}</view>
+  <view wx:if="{{expireText}}">{{expireText}}</view>
+</view>

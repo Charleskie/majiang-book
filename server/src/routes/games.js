@@ -89,16 +89,23 @@ function buildFilter(query) {
   return { clauses, params };
 }
 
-// GET /api/games?date=YYYY-MM-DD | from=&to=  —— 顺序：played_at ASC, id ASC（5.1 Q6）
+// recent 仅取最近 N 场，仍按 played_at ASC, id ASC 返回。
 router.get(
   '/',
   asyncHandler((req, res) => {
     const db = req.app.locals.db;
     const filter = buildFilter(req.query);
     const where = ['user_id = ?', 'deleted = 0', ...filter.clauses];
+    const recent = req.query.recent;
+    if (recent !== undefined && (typeof recent !== 'string' || !/^(?:[1-9]\d?|100)$/.test(recent))) {
+      throw badRequest('recent 需为 1 到 100 的整数');
+    }
+    const order = recent ? 'played_at DESC, id DESC LIMIT ?' : 'played_at ASC, id ASC';
+    if (recent) filter.params.push(Number(recent));
     const rows = db
-      .prepare(`SELECT ${GAME_COLS} FROM game WHERE ${where.join(' AND ')} ORDER BY played_at ASC, id ASC`)
+      .prepare(`SELECT ${GAME_COLS} FROM game WHERE ${where.join(' AND ')} ORDER BY ${order}`)
       .all(req.user.id, ...filter.params);
+    if (recent) rows.reverse();
     ok(res, rows.map((row) => toGame(db, row)));
   })
 );
@@ -109,7 +116,10 @@ router.get(
   asyncHandler((req, res) => {
     const db = req.app.locals.db;
     const id = parseId(req.params.id);
-    ok(res, toGame(db, getGameRow(db, id, req.user.id)));
+    const game = toGame(db, getGameRow(db, id, req.user.id));
+    const link = db.prepare('SELECT session_id FROM score_session_game WHERE game_id = ? AND user_id = ?').get(id, req.user.id);
+    if (link) game.scoreSessionId = link.session_id;
+    ok(res, game);
   })
 );
 

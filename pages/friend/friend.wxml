@@ -1,6 +1,6 @@
 <view class="pad">
   <view wx:if="{{loading}}" class="loading">加载中…</view>
-  <view wx:elif="{{error}}" class="card empty">{{error}}</view>
+  <view wx:elif="{{error}}" class="card empty">{{error}}<button class="btn ghost" bindtap="load">重试</button></view>
 
   <block wx:else>
     <view class="friend-hero">
@@ -21,11 +21,7 @@
         <view class="v {{myNetTone}}">{{myNetText}}</view>
       </view>
       <view class="m">
-        <view class="k">我的胜率</view>
-        <view class="v">{{myWinRate}}</view>
-      </view>
-      <view class="m">
-        <view class="k">麻友输赢</view>
+        <view class="k">麻友输赢（已填写）</view>
         <view class="v {{friendNetTone}}">{{friendNetText}}</view>
       </view>
     </view>
@@ -44,7 +40,7 @@
           <view class="g-title">{{item.title}}</view>
           <view class="g-sub">{{item.sub}}</view>
         </view>
-        <view class="g-amount amount {{item.tone}}">{{item.amtText}}</view>
+        <view class="g-amount amount {{item.tone}} {{item.amtText.length > 9 ? 'long' : ''}}">{{item.amtText}}</view>
       </view>
       <view wx:if="{{!games.length}}" class="empty" style="padding:44rpx 0">还没有同场记录</view>
     </view>

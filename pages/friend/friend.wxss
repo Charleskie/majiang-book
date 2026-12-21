@@ -1,1 +1,10 @@
-/* 麻友战绩样式在 app.wxss */
+.friend-hero { display: flex; align-items: center; margin: 38rpx 0; }
+.friend-hero .av {
+  display: flex; align-items: center; justify-content: center;
+  width: 98rpx; height: 98rpx; border-radius: 50%; background: var(--tint); margin-right: 24rpx; flex: none; font-size: 42rpx;
+}
+.nm { font-size: 36rpx; font-weight: 650; word-break: break-all; }
+.sub, .k { font-size: 25rpx; margin-top: 6rpx; color: var(--ink2); }
+.metric3 { display: flex; flex-wrap: wrap; padding: 24rpx 10rpx; background: white; border-radius: var(--radius); }
+.metric3 .m { flex: 1; padding: 0 22rpx; min-width: 0; }
+.metric3 .m .v { font-size: 36rpx; margin-top: 6rpx; font-weight: 650; }

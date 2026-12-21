@@ -31,7 +31,7 @@ Page({
     userAvatar: '',
     me: { count: 0, netText: '0.00', netTone: 'zero', winRate: '0%' },
     friendShareOn: false,
-    friends: [],
+    friends: [], visibleFriends: [], search: '', savingSheet: false,
     emojiList: EMOJI,
     profileShow: false,
     profileName: '',
@@ -52,7 +52,7 @@ Page({
   },
 
   onShow() {
-    this.load()
+    return this.load()
   },
 
   async load() {
@@ -73,10 +73,10 @@ Page({
           count: me.count,
           netText: fmt.signed(me.net),
           netTone: fmt.tone(me.net),
-          winRate: fmt.pct(me.winRate)
+          winRate: me.count ? fmt.pct(me.winRate) : '—'
         },
         friends: friends.map(f => {
-          const av = avatarUtil.avatarOf(f.avatar)
+          const av = avatarUtil.avatarOf(f.avatar, Array.from(f.name)[0])
           return {
             id: f.id,
             name: f.name,
@@ -89,6 +89,7 @@ Page({
           }
         })
       })
+      this.filterFriends(this.data.friends.length > 8 ? this.data.search : '')
     } catch (err) {
       this.setData({ error: err.message || '加载失败' })
     }
@@ -106,7 +107,15 @@ Page({
     this.load()
   },
 
+  onSearch(e) { this.filterFriends(e.detail.value) },
+
+  filterFriends(search) {
+    const query = search.trim().toLowerCase()
+    this.setData({ search, visibleFriends: this.data.friends.filter(f => (f.name + ' ' + f.sub).toLowerCase().includes(query)) })
+  },
+
   goStats() {
+    getApp().globalData.statsTab = 'me'
     wx.switchTab({ url: '/pages/stats/stats' })
   },
 
@@ -119,7 +128,11 @@ Page({
   },
 
   about() {
-    wx.showToast({ title: '来一局麻 v1', icon: 'none' })
+    wx.showModal({
+      title: '来一局麻',
+      content: '可以单人记账，也可以和麻友逐轮计分。账本默认仅自己可见，你可以在战绩页管理分享和共享。',
+      showCancel: false, confirmText: '知道了'
+    })
   },
 
   openPrivacy() {
@@ -238,6 +251,16 @@ Page({
   },
 
   async saveSheet() {
+    if (this.data.savingSheet) return
+    this.setData({ savingSheet: true })
+    try {
+      await this.submitFriend()
+    } finally {
+      this.setData({ savingSheet: false })
+    }
+  },
+
+  async submitFriend() {
     const s = this.data.sheet
     // 已绑定微信的麻友：昵称头像跟随对方微信资料，这里只保存备注
     if (s.mode === 'edit' && s.linked) {
@@ -360,7 +383,7 @@ Page({
 
   pickInviteTarget(e) {
     const target = Number(e.currentTarget.dataset.v)
-    if (!target || target === this.data.invite.target) return
+    if (this.data.invite.loading || !target || target === this.data.invite.target) return
     // token 绑定目标，换目标必须重新生成
     this.setData({
       'invite.target': target,

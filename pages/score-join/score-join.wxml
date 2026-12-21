@@ -2,7 +2,7 @@
   <view wx:if="{{loading}}" class="card loading">加载中…</view>
 
   <view wx:elif="{{error}}" class="inv-card">
-    <view class="inv-emoji">🀄</view>
+    <image class="inv-emoji" src="/assets/ui/tile.svg" />
     <view class="inv-title">邀请打不开</view>
     <view class="inv-sub">{{error}}</view>
     <view class="inv-actions">
@@ -20,9 +20,9 @@
 
     <view class="scj-members">
       <view wx:for="{{members}}" wx:key="id" class="scj-m">
-        <view class="scj-av">
+        <view class="scj-av" style="{{item.avatarBg}}">
           <image wx:if="{{item.avatarUrl}}" class="scj-av-img" src="{{item.avatarUrl}}" mode="aspectFill" />
-          <text wx:else style="{{item.avatarBg}}">{{item.avatarText}}</text>
+          <text wx:else>{{item.avatarText}}</text>
         </view>
         <text class="scj-nm">{{item.name}}</text>
       </view>

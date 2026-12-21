@@ -69,7 +69,7 @@ Page({
         name: m.name,
         isMe: !!m.isMe,
         avatarUrl: a.avatarUrl,
-        avatarText: a.avatarText || '🐼',
+        avatarText: a.avatarText,
         avatarBg: a.avatarBg
       }
     })

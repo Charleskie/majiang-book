@@ -3,33 +3,34 @@
 
   <view class="f-card">
     <view class="f-label">牌局名称 <text class="opt">可选</text></view>
-    <input class="f-input" maxlength="60" placeholder="比如 周五牌局" value="{{title}}" bindinput="onTitle" />
-    <view class="sc-setup-tip">你（发起人）会自动加入本局。选好麻友后开始计分，每记一轮都会持续累计；点击保存后，每位有账号的参与者都会自动获得一条战绩。</view>
+    <input class="f-input" maxlength="60" placeholder="比如周五牌局" value="{{title}}" bindinput="onTitle" />
+    <view class="sc-setup-tip">你已自动加入。结束并保存后，系统会为每位有账号的参与者各记一场。</view>
   </view>
 
   <view class="f-card">
     <view class="f-label">
       <text>选择麻友</text>
-      <text class="opt">{{selectedCount}} 人已选 · 含自己最多 8 人</text>
+      <text class="opt">含自己 {{selectedCount + 1}} / 8 人</text>
     </view>
+    <input wx:if="{{friends.length > 8}}" class="f-input search" maxlength="20" value="{{search}}" bindinput="onSearch" placeholder="搜索麻友" />
     <view wx:if="{{loading}}" class="invite-loading">加载麻友中…</view>
     <view wx:else class="chips">
-      <view wx:for="{{friends}}" wx:key="id" class="chip {{item.selected ? 'on' : ''}}" data-id="{{item.id}}" bindtap="toggle">
+      <view wx:for="{{visible}}" wx:key="id" class="chip {{item.selected ? 'on' : ''}}" data-id="{{item.id}}" bindtap="toggle">
         <image wx:if="{{item.avatarUrl}}" class="av" src="{{item.avatarUrl}}" mode="aspectFill" />
         <text wx:else class="av" style="{{item.avatarBg}}">{{item.avatarText}}</text>
-        <text>{{item.name}}</text>
+        <text class="truncate">{{item.name}}</text>
         <text wx:if="{{item.linked}}" class="sc-linked">微信</text>
         <text wx:if="{{item.selected}}" class="tick">✓</text>
       </view>
-      <view class="chip add" bindtap="openAddSheet">+ 添加自己的麻友</view>
+      <view wx:if="{{selectedCount < 7}}" class="chip add" bindtap="openAddSheet">＋ 新增麻友</view>
     </view>
-    <view wx:if="{{!loading && !friends.length}}" class="linked-tip">还没有麻友？点上面「添加自己的麻友」手动新增，或点底部「邀请微信麻友」转发 / 扫码邀请。</view>
+    <view wx:if="{{!loading && !friends.length}}" class="linked-tip">可手动添加麻友，也可以先开局再邀请微信好友。</view>
   </view>
 </view>
 
 <view class="savebar sc-setup-bar">
-  <button class="btn" bindtap="start" disabled="{{creating}}">{{creating ? '创建中…' : '开始计分'}}</button>
-  <button class="btn ghost" bindtap="inviteAndCreate" disabled="{{creating}}">邀请微信麻友（转发 / 扫码加入）</button>
+  <button wx:if="{{selectedCount}}" class="btn" bindtap="start" disabled="{{creating || loading || !!error}}">{{creating ? '创建中…' : '开始计分'}}</button>
+  <button wx:if="{{selectedCount < 7}}" class="btn {{selectedCount ? 'ghost' : ''}}" bindtap="inviteAndCreate" disabled="{{creating || loading || !!error}}">开局并邀请微信好友</button>
 </view>
 
 <!-- 新增自己的麻友弹层 -->

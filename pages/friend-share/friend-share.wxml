@@ -17,7 +17,7 @@
         </view>
         <view wx:if="{{sharedCount > 0}}" class="fs-all-off" bindtap="closeAll">全部关闭</view>
       </view>
-      <view class="fs-tip">为指定麻友打开「允许 TA 查看我的战绩」后，TA 可以查看你的单天 / 单周 / 单月战绩；你也可以查看已向你开启共享的麻友。可随时单独关闭或全部关闭，关闭后立即生效。</view>
+      <view class="fs-tip">开启后，对方可查阅你的历史和新增战绩，包括单日地点、备注和麻友金额。关闭后立即停止共享，已发出的分享链接需单独取消。</view>
     </view>
 
     <view class="sec-head">
@@ -34,11 +34,11 @@
             <text class="s {{item.friendSharesToMe ? 'on' : ''}}">{{item.friendStatusText}}</text>
           </view>
           <view wx:if="{{item.friendSharesToMe}}" class="fs-view-btn" data-id="{{item.friendId}}" bindtap="openFriend">查看 TA 战绩 ›</view>
-          <text wx:else class="fs-muted">TA 未开启</text>
+
         </view>
         <view class="fs-perm">
           <text class="fs-perm-label">允许 TA 查看我的战绩</text>
-          <switch checked="{{item.shareToFriend}}" color="#0E6B45" disabled="{{savingFriendId === item.friendId || closingAll}}" data-id="{{item.friendId}}" bindchange="onFriendToggle" />
+          <switch checked="{{item.shareToFriend}}" color="#0E6B45" disabled="{{savingFriendId !== 0 || closingAll}}" data-id="{{item.friendId}}" bindchange="onFriendToggle" />
         </view>
       </view>
       <block wx:if="{{!friends.length}}">
@@ -50,23 +50,7 @@
       </block>
     </view>
 
-    <view class="sec-head">
-      <text class="t">互看说明</text>
-    </view>
-    <view class="card fs-help">
-      <view class="fs-step">
-        <text class="no">1</text>
-        <view class="txt">绑定微信好友为麻友：在「我的 → 邀请微信好友」发送邀请，对方同意后双向绑定。</view>
-      </view>
-      <view class="fs-step">
-        <text class="no">2</text>
-        <view class="txt">对指定麻友开启：为某位麻友打开开关后，TA 才能查看你的单天 / 单周 / 单月战绩；你也可以查看已向你开启的麻友。</view>
-      </view>
-      <view class="fs-step">
-        <text class="no">3</text>
-        <view class="txt">默认关闭、随时可关：未开启的麻友看不到你的任何战绩；关闭某位麻友或全部关闭后立即失效，不会保留快照。</view>
-      </view>
-    </view>
+    <view class="cal-tip">双方独立设置权限。对方开启共享后，这里会出现查看入口。</view>
     <view class="footer-space"></view>
   </block>
 </view>

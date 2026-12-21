@@ -1,0 +1,75 @@
+<template name="total">
+  <view class="summary card">
+    <view class="summary-top">
+      <view>
+        <view class="label">{{label}}净输赢（元）</view>
+        <view class="net amount {{value.netTone}} {{value.netText.length > 10 ? 'long' : ''}}">{{value.netText}}</view>
+      </view>
+      <view class="side">
+        <view class="label">胜率</view>
+        <view class="rate">{{value.winRate}}</view>
+      </view>
+    </view>
+    <view class="wl-bar">
+      <view class="w" style="width:{{value.winPct}}%"></view>
+      <view class="d" style="width:{{value.drawPct}}%"></view>
+      <view class="l" style="width:{{value.losePct}}%"></view>
+    </view>
+    <view class="wl-legend">
+      <text>共 {{value.count}} 场</text>
+      <text class="pos">{{value.win}} 胜</text>
+      <text>{{value.draw}} 平</text>
+      <text class="neg">{{value.lose}} 负</text>
+    </view>
+  </view>
+</template>
+
+<template name="metrics">
+  <view class="card metrics">
+    <view><text>单场最高赢</text><text class="amount pos">{{value.maxWinText}}</text></view>
+    <view><text>单场最高输</text><text class="amount neg">{{value.maxLoseText}}</text></view>
+    <view><text>日均 · {{value.days}} 天</text><text class="amount {{value.dailyAvgTone}}">{{value.dailyAvgText}}</text></view>
+  </view>
+</template>
+
+<template name="chart">
+  <view class="card trend-card">
+    <view class="trend-title">
+      <text>{{title}}</text>
+      <view class="trend-detail">
+        {{trend[point].label}} · {{trend[point].count}} 场
+        <text class="amount {{trend[point].tone}}"> {{trend[point].netText}}</text>
+      </view>
+    </view>
+    <view class="trend-body">
+      <view class="trend-zero"></view>
+      <view wx:for="{{trend}}" wx:key="key" class="tcol {{point === index ? 'selected' : ''}}"
+        bindtap="selectPoint" data-index="{{index}}" aria-label="{{item.label}} {{item.netText}} 元">
+        <view wx:if="{{item.net !== 0}}" class="tbar {{item.tone}}" style="height:{{item.h}}%"></view>
+        <view wx:else class="tbar z"></view>
+        <view wx:if="{{item.axis}}" class="tlabel">{{item.axis}}</view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<template name="ranking">
+  <view class="sec-head">
+    <text class="t">同场麻友</text>
+    <view class="rank-order">
+      <view class="{{!byWin ? 'on' : ''}}" bindtap="toggleRank" data-win="0">同场次数</view>
+      <view class="{{byWin ? 'on' : ''}}" bindtap="toggleRank" data-win="1">同场净赢</view>
+    </view>
+  </view>
+  <view class="card rank-list">
+    <view wx:for="{{byWin ? rankWin : rankCount}}" wx:key="key" class="rank-row">
+      <text class="rank-no {{index === 0 ? 'top' : ''}}">{{index + 1}}</text>
+      <text class="rank-av">{{item.initial}}</text>
+      <view class="rank-nm truncate">{{item.name}}</view>
+      <text class="rank-times">{{item.count}} 场</text>
+      <text class="rank-v {{item.tone}}">{{item.myNetText}}</text>
+    </view>
+    <view wx:if="{{byWin && !rankWin.length}}" class="empty">本期没有同场净赢的记录</view>
+  </view>
+  <view class="rank-note">金额为{{person}}与各麻友同场时的净输赢，同一场可能计入多行。</view>
+</template>

@@ -1,5 +1,6 @@
 const api = require('../../utils/api')
 const fmt = require('../../utils/format')
+const money = require('../../utils/amount')
 const share = require('../../utils/share')
 const avatarUtil = require('../../utils/avatar')
 
@@ -9,7 +10,7 @@ function avatarFields(avatar, fallback) {
   const a = avatarUtil.avatarOf(avatar, fallback || '🐼')
   return {
     avatarUrl: a.avatarUrl,
-    avatarText: a.avatarText || fallback || '🐼',
+    avatarText: a.avatarText,
     avatarBg: a.avatarBg
   }
 }
@@ -114,6 +115,9 @@ Page({
     pendingEdit: false,
     canAddLocal: false,
     inputs: [],
+    viewTotals: false,
+    draft: false,
+    suggestion: null,
     editingRoundId: 0,
     editingRoundNo: 0,
     sumText: '',
@@ -158,22 +162,27 @@ Page({
   },
 
   async load(first) {
+    if (this.data.saving) return
+    const request = this._request = (this._request || 0) + 1
     this.setData({ loading: first && !this._loaded, error: '' })
     try {
       await getApp().ensureLogin()
       const s = await api.get('/score-sessions/' + this.data.id)
-      this.applySession(s)
+      if (request !== this._request || this.data.saving) return
+      this.applySession(s, true)
       this._loaded = true
       if (first && this._autoInvite) {
         this._autoInvite = false
         if (this.data.status === 'open') this.openInvite()
       }
     } catch (err) {
-      this.setData({ loading: false, error: err.message || '加载失败' })
+      if (request === this._request) this.setData({ loading: false, error: err.message || '加载失败' })
     }
   },
 
-  applySession(s) {
+  applySession(s, keepDraft = false) {
+    // 主动提交成功后，忽略更早发出的刷新响应。
+    this._request = (this._request || 0) + 1
     const session = s || {}
     const rawRounds = session.rounds || []
     // 个人战绩：按本局已记录的轮次统计赢/输次数与胜率（金额为 0 的轮次不计入胜率分母）
@@ -234,7 +243,23 @@ Page({
     const recentRequests = (session.recentRequests || []).map(r => decReq(r, byId))
     const status = session.status || 'open'
     const navTitle = String(session.title || '').trim()
-    if (wx.setNavigationBarTitle) wx.setNavigationBarTitle({ title: navTitle || '计分' })
+    if (wx.setNavigationBarTitle) wx.setNavigationBarTitle({ title: navTitle || '多人计分' })
+
+    const previous = this.data
+    const editing = keepDraft && rounds.find(r => r.id === previous.editingRoundId)
+    const inputs = buildInputs(members, null)
+    // 邀请返回或下拉刷新可能增减成员，必须按成员 ID 保留本轮输入。
+    if (keepDraft && (!previous.editingRoundId || editing)) {
+      inputs.forEach(item => {
+        const old = previous.inputs.find(it => it.memberId === item.memberId)
+        if (old) Object.assign(item, { abs: old.abs, sign: old.sign })
+      })
+    } else if (keepDraft && previous.editingRoundId) {
+      wx.showToast({ title: '正在修改的轮次已被删除', icon: 'none' })
+    }
+    const draft = inputs.some(it => it.abs !== '')
+    const viewTotals = keepDraft && this._loaded && previous.status === status
+      ? previous.viewTotals : status === 'saved' && !draft
 
     this.setData({
       loading: false,
@@ -247,32 +272,55 @@ Page({
       pendingRequests,
       recentRequests,
       pendingEdit: pendingRequests.length > 0,
-      canAddLocal: !!session.isOwner && status === 'open' && rounds.length === 0,
-      editingRoundId: 0,
-      editingRoundNo: 0
+      canAddLocal: !!session.isOwner && status === 'open' && rounds.length === 0 && members.length < 8,
+      viewTotals,
+      editingRoundId: editing ? editing.id : 0,
+      editingRoundNo: editing ? editing.roundNo : 0
     })
-    this.setInputs(buildInputs(members, null))
+    this.setInputs(inputs)
     this.updateSubmitLabel()
   },
 
   setInputs(inputs) {
-    let sum = 0
-    let has = false
-    inputs.forEach(it => {
-      const v = parseFloat(it.abs)
-      if (!isNaN(v) && v !== 0) {
-        has = true
-        sum += it.sign * v
-      }
-    })
-    let sumText = ''
+    const draft = inputs.some(it => it.abs !== '')
+    const invalid = inputs.some(it => it.abs && !money.valid(it.abs))
+    const sum = invalid ? 0 : inputs.reduce((n, it) => n + it.sign * money.cents(it.abs), 0)
+    const fill = sum ? money.remainder(inputs) : null
     let sumCls = 'idle'
-    if (has) {
-      const balanced = Math.abs(sum) < 0.005
-      sumText = '本轮合计 ' + fmt.signed(sum) + (balanced ? '，收支平衡' : '，未平账（可直接保存）')
-      sumCls = balanced ? 'ok' : 'warn'
+    let sumText = ''
+    if (invalid) {
+      sumCls = 'warn'
+      sumText = '请检查输入金额'
+    } else if (draft) {
+      sumCls = sum === 0 ? 'ok' : 'warn'
+      sumText = '本轮合计 ' + fmt.signed(sum / 100) + (sum ? '，未平账也可记录' : '，收支平衡')
     }
-    this.setData({ inputs, sumText, sumCls })
+    const suggestion = fill && fill.abs.length <= 9 && Number(fill.abs) <= 9999999 ? fill : null
+    this.setData({ inputs, sumText, sumCls, suggestion, draft })
+  },
+
+  fillLast() {
+    const fill = this.data.suggestion
+    if (!fill || this.data.saving) return
+    const inputs = this.data.inputs.slice()
+    inputs[fill.index] = Object.assign({}, inputs[fill.index], { sign: fill.sign, abs: fill.abs })
+    this.setInputs(inputs)
+  },
+
+  toggleTotals() {
+    this.setData({ viewTotals: !this.data.viewTotals })
+  },
+
+  clearRound() {
+    this.setInputs(buildInputs(this.data.members, null))
+  },
+
+  hasDraft() {
+    if (!this.data.draft && !this.data.editingRoundId) return false
+    wx.showToast({ title: this.data.editingRoundId ? '请先提交或取消修改' : '请先提交或清空本轮输入', icon: 'none' })
+    this.setData({ viewTotals: false })
+    if (wx.pageScrollTo) wx.pageScrollTo({ scrollTop: 0, duration: 200 })
+    return true
   },
 
   updateSubmitLabel() {
@@ -309,10 +357,12 @@ Page({
   },
 
   toggleSign(e) {
+    if (this.data.saving) return
     const idx = Number(e.currentTarget.dataset.idx)
     const inputs = this.data.inputs.slice()
     if (!inputs[idx]) return
-    inputs[idx] = Object.assign({}, inputs[idx], { sign: inputs[idx].sign < 0 ? 1 : -1 })
+    const sign = Number(e.currentTarget.dataset.sign) || -inputs[idx].sign
+    inputs[idx] = Object.assign({}, inputs[idx], { sign })
     this.setInputs(inputs)
   },
 
@@ -327,8 +377,8 @@ Page({
     for (let i = 0; i < inputs.length; i += 1) {
       const raw = String(inputs[i].abs || '').trim()
       let val = 0
-      if (raw !== '' && raw !== '.') {
-        if (!/^\d+(\.\d{1,2})?$/.test(raw)) {
+      if (raw !== '') {
+        if (!money.valid(raw)) {
           wx.showToast({ title: inputs[i].name + ' 的金额最多两位小数', icon: 'none' })
           return null
         }
@@ -354,6 +404,7 @@ Page({
       wx.showToast({ title: '已有待同意的申请，先处理或撤销', icon: 'none' })
       return
     }
+    if (this.data.members.length < 2) return wx.showToast({ title: '请先邀请麻友加入', icon: 'none' })
     const items = this.parseInputs()
     if (!items) return
     const id = this.data.id
@@ -393,16 +444,17 @@ Page({
       wx.showToast({ title: '已有待同意的申请，先处理或撤销', icon: 'none' })
       return
     }
+    if (this.data.saving || this.hasDraft()) return
     const values = {}
     round.items.forEach(it => { values[it.memberId] = it.amount })
-    this.setData({ editingRoundId: round.id, editingRoundNo: round.roundNo })
+    this.setData({ editingRoundId: round.id, editingRoundNo: round.roundNo, viewTotals: false })
     this.setInputs(buildInputs(this.data.members, values))
     this.updateSubmitLabel()
     if (wx.pageScrollTo) wx.pageScrollTo({ scrollTop: 0, duration: 0 })
   },
 
   cancelEdit() {
-    this.setData({ editingRoundId: 0, editingRoundNo: 0 })
+    this.setData({ editingRoundId: 0, editingRoundNo: 0, viewTotals: this.data.status === 'saved' })
     this.setInputs(buildInputs(this.data.members, null))
     this.updateSubmitLabel()
   },
@@ -415,6 +467,7 @@ Page({
       wx.showToast({ title: '已有待同意的申请，先处理或撤销', icon: 'none' })
       return
     }
+    if (this.data.saving || this.hasDraft()) return
     const id = this.data.id
     const savedMode = this.data.status === 'saved'
     const ok = await confirmModal({
@@ -445,10 +498,13 @@ Page({
       wx.showToast({ title: '有修改申请待麻友同意，处理后再保存', icon: 'none' })
       return
     }
+    if (this.hasDraft()) return
+    if (!this.data.rounds.length) return wx.showToast({ title: '请先记录一轮', icon: 'none' })
     const onlineCount = (this.data.members || []).filter(m => m.userId).length || 1
     const ok = await confirmModal({
       title: '保存本局？',
-      content: '保存后会为 ' + onlineCount + ' 位有账号的参与者各写一条战绩。保存后的修改需要其他麻友同意才会生效。',
+      content: '共 ' + this.data.rounds.length + ' 轮，将为 ' + onlineCount + ' 位有账号的参与者各写一条战绩。' +
+        (onlineCount > 1 ? '之后修改需其他参与账号同意。' : ''),
       confirmText: '保存'
     })
     if (!ok) return
@@ -479,7 +535,7 @@ Page({
     }
     try {
       const s = await api.post('/score-sessions/' + this.data.id + '/edit-requests/' + reqId + '/respond', { approve })
-      this.applySession(s)
+      this.applySession(s, true)
       const pending = (s && s.pendingRequests && s.pendingRequests.length) || 0
       let msg = approve ? (pending ? '已同意，等待其他麻友' : '已同意，修改已生效') : '已拒绝，本次修改不生效'
       wx.showToast({ title: msg, icon: 'success' })
@@ -496,7 +552,7 @@ Page({
     if (!ok) return
     try {
       const s = await api.post('/score-sessions/' + this.data.id + '/edit-requests/' + reqId + '/cancel', {})
-      this.applySession(s)
+      this.applySession(s, true)
       wx.showToast({ title: '已撤销申请', icon: 'success' })
     } catch (err) {
       wx.showToast({ title: err.message || '操作失败', icon: 'none' })
@@ -583,7 +639,7 @@ Page({
       const friendIds = (this.data.members || []).filter(m => m.friendId).map(m => m.friendId)
       friendIds.push(f.id)
       const s = await api.put('/score-sessions/' + this.data.id + '/members', { friendIds })
-      this.applySession(s)
+      this.applySession(s, true)
       this.setData({ savingFriend: false, sheetShow: false })
       wx.showToast({ title: '已添加麻友', icon: 'success' })
     } catch (err) {

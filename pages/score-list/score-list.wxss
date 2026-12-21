@@ -1,17 +1,3 @@
-.scl-head {
-  padding: 28rpx 4rpx 20rpx;
-}
-.scl-sub {
-  font-size: 24rpx;
-  color: var(--ink3);
-  line-height: 1.6;
-}
-.scl-pending {
-  margin: 0 0 18rpx;
-}
-.scl-new {
-  margin-top: 0;
-}
 .scl-list {
   margin-top: 24rpx;
 }
@@ -45,7 +31,7 @@
   text-overflow: ellipsis;
 }
 .scl-badge {
-  font-size: 20rpx;
+  font-size: 22rpx;
   border-radius: 10rpx;
   padding: 4rpx 12rpx;
   margin-right: 10rpx;
@@ -56,8 +42,8 @@
   color: #0E6B45;
 }
 .scl-badge.saved {
-  background: #F0EDE3;
-  color: #7C867F;
+  background: var(--soft);
+  color: var(--ink2);
 }
 .scl-badge.todo {
   background: #FBF3E2;
@@ -82,7 +68,7 @@
   width: 48rpx;
   height: 48rpx;
   border-radius: 50%;
-  background: #EFEAD9;
+  background: var(--soft);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -105,7 +91,7 @@
   color: var(--ink2);
 }
 .scl-item-bot {
-  font-size: 21rpx;
+  font-size: 23rpx;
   color: var(--ink3);
   margin-top: 16rpx;
 }
