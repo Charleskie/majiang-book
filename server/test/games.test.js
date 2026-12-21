@@ -201,9 +201,13 @@ test('逐小局校验：轮次、参与者、金额与麻友归属', async (t) =
     ['麻友不存在', round([{ friendId: 0, amount: 5 }, { friendId: 999999, amount: -5 }])],
     ['选了别人的麻友', round([{ friendId: 0, amount: 5 }, { friendId: otherFriend.id, amount: -5 }])],
     ['不能新增已删麻友', round([{ friendId: 0, amount: 5 }, { friendId: deleted.id, amount: -5 }])],
-    ['轮次之间参与者不一致', { ...base, rounds: [
+    ['某轮缺少麻友', { ...base, rounds: [
       { items: [{ friendId: 0, amount: 5 }, { friendId: friend.id, amount: -5 }] },
-      { items: [{ friendId: 0, amount: 5 }, { friendId: f2.id, amount: -5 }] },
+      { items: [{ friendId: 0, amount: 5 }] },
+    ] }],
+    ['某轮缺少本人', { ...base, rounds: [
+      { items: [{ friendId: 0, amount: 5 }, { friendId: friend.id, amount: -5 }] },
+      { items: [{ friendId: friend.id, amount: 5 }, { friendId: f2.id, amount: -5 }] },
     ] }],
     ['缺少某一轮明细', { ...base, rounds: [{ items: [{ friendId: 0, amount: 5 }, { friendId: friend.id, amount: -5 }] }, { items: [] }] }],
     ['超过 200 轮', { ...base, rounds: Array.from({ length: 201 }, () => ({ items: [{ friendId: 0, amount: 1 }, { friendId: friend.id, amount: -1 }] })) }],
@@ -224,4 +228,68 @@ test('逐小局校验：轮次、参与者、金额与麻友归属', async (t) =
   }, 'PUT');
   assert.equal(edited.myAmount, 9);
   assert.equal(edited.players[0].deleted, true);
+});
+
+test('逐小局每轮可换麻友：按轮独立记录，累计取参与者并集，修改后移除未再出现的麻友', async (t) => {
+  const { user, friend } = await fixture(t);
+  const f2 = await user('/friends', { name: '小李' });
+  const f3 = await user('/friends', { name: '小赵' });
+  const created = await user('/games', {
+    playedAt: '2026-06-10T20:00:00',
+    rounds: [
+      // 第 1 轮：我 + 阿文 + 小李
+      { items: [{ friendId: 0, amount: 10 }, { friendId: friend.id, amount: -4 }, { friendId: f2.id, amount: -6 }] },
+      // 第 2 轮：换成 我 + 小李 + 小赵
+      { items: [{ friendId: f3.id, amount: 7 }, { friendId: 0, amount: -2 }, { friendId: f2.id, amount: -5 }] },
+      // 第 3 轮：只和 我 + 阿文
+      { items: [{ friendId: friend.id, amount: 3 }, { friendId: 0, amount: -3 }] },
+    ],
+  });
+  assert.equal(created.myAmount, 5);
+  // 麻友按首次出现顺序：阿文、小李、小赵；未参与的轮次金额按 0
+  assert.deepEqual(created.players, [
+    { friendId: friend.id, name: '阿文', deleted: false, amount: -1 },
+    { friendId: f2.id, name: '小李', deleted: false, amount: -11 },
+    { friendId: f3.id, name: '小赵', deleted: false, amount: 7 },
+  ]);
+  assert.deepEqual(created.rounds.map((r) => r.items.map((it) => it.friendId)), [
+    [0, friend.id, f2.id],
+    [0, f2.id, f3.id],
+    [0, friend.id],
+  ]);
+
+  const detail = await user('/games/' + created.id);
+  assert.deepEqual(detail.rounds[1].items, [
+    { friendId: 0, amount: -2 },
+    { friendId: f2.id, amount: -5 },
+    { friendId: f3.id, amount: 7 },
+  ]);
+
+  // 整体替换：去掉小赵，阿文换成只出现在第 1、2 轮
+  const updated = await user('/games/' + created.id, {
+    rounds: [
+      { items: [{ friendId: 0, amount: 4 }, { friendId: friend.id, amount: -4 }] },
+      { items: [{ friendId: 0, amount: 6 }, { friendId: friend.id, amount: -2 }, { friendId: f2.id, amount: -4 }] },
+    ],
+  }, 'PUT');
+  assert.equal(updated.myAmount, 10);
+  assert.deepEqual(updated.players, [
+    { friendId: friend.id, name: '阿文', deleted: false, amount: -6 },
+    { friendId: f2.id, name: '小李', deleted: false, amount: -4 },
+  ]);
+  assert.deepEqual(updated.rounds[1].items, [
+    { friendId: 0, amount: 6 },
+    { friendId: friend.id, amount: -2 },
+    { friendId: f2.id, amount: -4 },
+  ]);
+
+  // 每轮最多 3 位麻友
+  const f4 = await user('/friends', { name: '小王' });
+  await user('/games', {
+    playedAt: '2026-06-11T20:00:00',
+    rounds: [
+      { items: [{ friendId: 0, amount: 0 }, { friendId: friend.id, amount: 1 }, { friendId: f2.id, amount: -1 }] },
+      { items: [{ friendId: 0, amount: 0 }, { friendId: friend.id, amount: 1 }, { friendId: f2.id, amount: 1 }, { friendId: f3.id, amount: 1 }, { friendId: f4.id, amount: -3 }] },
+    ],
+  }, 'POST', 400);
 });

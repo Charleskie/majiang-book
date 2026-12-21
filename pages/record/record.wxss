@@ -1,5 +1,7 @@
 .form-pad.record { padding-bottom: calc(150rpx + env(safe-area-inset-bottom)); }
 .record > .sum-hint { margin: 0 0 24rpx 6rpx; }
+
+/* ---------- 本场结果 ---------- */
 .amount-line { display: flex; align-items: center; font-size: 64rpx; font-weight: 600; padding: 0 0 14rpx; }
 .amount-line input { flex: 1; min-width: 0; margin-left: 16rpx; font-size: 76rpx; height: 108rpx; line-height: 108rpx; color: inherit; }
 .amount-line .unit { font-size: 28rpx; color: var(--ink2); font-weight: 400; }
@@ -29,32 +31,51 @@
 .pick { padding: 28rpx 0 28rpx 36rpx; }
 .pick .arrow { transform: rotate(135deg); margin: 0 6rpx 8rpx 16rpx; }
 
-/* ---------- 逐小局记录 ---------- */
+/* ---------- 模式切换 ---------- */
 .mode-seg { margin: 2rpx 0 10rpx; }
 .mode-seg .seg.disabled { color: #b6c1ba; }
 .mode-tip { font-size: 24rpx; color: var(--ink3); line-height: 1.55; margin: 0 6rpx 20rpx; }
-.chip.locked { border-color: transparent; background: var(--soft); color: var(--ink2); }
-.rd-lock-tip { font-size: 24rpx; color: var(--ink3); line-height: 1.55; margin-top: 14rpx; }
-.rd-board { padding: 18rpx 28rpx 28rpx; margin-bottom: 20rpx; }
-.rd-head { display: flex; align-items: center; justify-content: space-between; min-height: 76rpx; font-size: 34rpx; font-weight: 650; }
+
+/* ---------- 逐小局记录：本轮录入 / 本场累计（对齐多人计分卡片） ---------- */
+.rd-board { padding: 14rpx 28rpx 28rpx; margin-bottom: 20rpx; }
+.rd-head { display: flex; align-items: center; justify-content: space-between; min-height: 80rpx; font-size: 34rpx; font-weight: 650; }
 .rd-head .opt { font-size: 24rpx; color: var(--ink3); font-weight: 400; }
-.rd-labels { display: flex; justify-content: space-between; font-size: 24rpx; color: var(--ink3); padding: 6rpx 0 12rpx; }
-.rd-row { display: flex; align-items: center; gap: 14rpx; padding: 18rpx 0; border-top: 1rpx solid var(--line); }
+
+.rd-meta { font-size: 23rpx; color: var(--ink3); padding: 2rpx 0 14rpx; }
+.rd-mrow { display: flex; align-items: center; padding: 18rpx 0; border-top: 1rpx solid var(--line); }
+.rd-mrow .friend-nm { flex: 1; min-width: 0; margin-right: 14rpx; }
+.rd-mrow .friend-nm .n { font-size: 29rpx; font-weight: 550; }
+.rd-mrow .friend-nm .s { display: block; font-size: 23rpx; color: var(--ink3); margin-top: 5rpx; }
+.rd-mtotal { flex: none; font-size: 34rpx; }
+.rd-mrow .friend-av.me-av, .rd-row .friend-av.me-av { background: var(--tint); color: var(--green); font-size: 25rpx; font-weight: 600; }
+
+.rd-friend-bar { display: flex; align-items: center; justify-content: space-between; min-height: 62rpx; }
+.rd-friend-label { font-size: 27rpx; font-weight: 600; color: var(--ink); }
+.rd-friend-bar .opt { font-size: 23rpx; color: var(--ink3); }
+.rd-chips { gap: 12rpx; margin: 8rpx 0 22rpx; }
+.rd-chips .chip { min-height: 68rpx; padding: 8rpx 16rpx 8rpx 12rpx; font-size: 26rpx; }
+.rd-chips .chip .av { width: 40rpx; height: 40rpx; font-size: 22rpx; margin-right: 10rpx; }
+.rd-chips .chip.add { min-height: 68rpx; padding: 0 18rpx; font-size: 26rpx; }
+.rd-chips .chip .tick { width: 26rpx; height: 26rpx; line-height: 26rpx; font-size: 17rpx; top: -7rpx; right: -6rpx; }
+
+.rd-labels { display: flex; justify-content: space-between; font-size: 24rpx; color: var(--ink3); padding: 4rpx 0 12rpx; }
+.rd-row { display: flex; align-items: center; gap: 12rpx; padding: 18rpx 0; border-top: 1rpx solid var(--line); }
+.rd-row .friend-av { width: 64rpx; height: 64rpx; margin-right: 0; font-size: 32rpx; }
 .rd-who { flex: 1; min-width: 0; }
 .rd-name { font-size: 28rpx; font-weight: 550; }
-.rd-sub { font-size: 24rpx; margin-top: 4rpx; }
+.rd-sub { font-size: 23rpx; margin-top: 4rpx; }
 .rd-row input {
-  flex: none; width: 184rpx; height: 76rpx; line-height: 76rpx; padding: 0 16rpx;
+  flex: none; width: 176rpx; height: 76rpx; line-height: 76rpx; padding: 0 16rpx;
   text-align: right; background: var(--soft); border-radius: 12rpx; font-size: 31rpx;
 }
+.rd-row .direction { flex: none; }
+.rd-board .sum-hint { margin-top: 14rpx; }
+.rd-note { font-size: 23rpx; color: var(--ink3); line-height: 1.55; margin-top: 14rpx; }
 .rd-submit { display: flex; gap: 18rpx; margin-top: 24rpx; }
 .rd-submit .btn { flex: 1; font-size: 29rpx; }
 .rd-submit .ghost { flex: .58; font-size: 27rpx; }
-.rd-totals { padding: 18rpx 28rpx 26rpx; margin-bottom: 20rpx; }
-.rd-total-row { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; padding: 20rpx 0; border-top: 1rpx solid var(--line); }
-.rd-tname { flex: 1; font-size: 29rpx; font-weight: 550; }
-.rd-total-row .amount { font-size: 33rpx; flex: none; }
-.rd-total-row.me { margin: 0 -14rpx; padding-left: 14rpx; padding-right: 14rpx; background: var(--soft); border-radius: 12rpx; border-top-color: transparent; }
-.rd-total-row.me + .rd-total-row { border-top-color: transparent; }
-.rd-total-row.me .amount { font-size: 38rpx; }
+.rd-pick-tip {
+  margin-top: 6rpx; padding: 30rpx 20rpx; border-radius: 14rpx; background: var(--soft);
+  font-size: 25rpx; color: var(--ink3); text-align: center; line-height: 1.6;
+}
 .rd-empty { padding: 34rpx 28rpx; font-size: 25rpx; color: var(--ink3); line-height: 1.65; margin-bottom: 20rpx; }

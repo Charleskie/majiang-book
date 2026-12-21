@@ -76,9 +76,9 @@ function roundsOf(db, gameId) {
 
 /**
  * 校验逐小局数据：
- * - 1~200 轮，每轮包含本人（friendId=0）与相同的 1~3 位麻友，不能重复；
+ * - 1~200 轮，每轮包含本人（friendId=0）与 1~3 位麻友，每轮麻友可以不同，单轮内不能重复；
  * - 金额均为数字（元），每轮至少有一项非 0；
- * - 返回规范化后的每轮明细（分）及按小局累计得到的本场总输赢与各麻友输赢。
+ * - 返回规范化后的每轮明细（分）及按小局累计得到的本场总输赢与各麻友输赢（所有出现过的麻友按首次出场顺序）。
  */
 function validateRounds(db, userId, rawRounds, { keepDeletedIds = new Set() } = {}) {
   if (!Array.isArray(rawRounds)) throw badRequest('rounds 需为数组');
@@ -86,9 +86,9 @@ function validateRounds(db, userId, rawRounds, { keepDeletedIds = new Set() } = 
   if (rawRounds.length > MAX_ROUNDS) throw badRequest(`小局最多 ${MAX_ROUNDS} 轮`);
 
   const findFriend = db.prepare('SELECT id, deleted FROM friend WHERE id = ? AND user_id = ?');
-  let participantKey = null;
-  let friendOrder = [];
-  const rounds = [];
+  const seenFriends = new Set();
+  const playerOrder = [];
+  const parsed = [];
 
   for (let ri = 0; ri < rawRounds.length; ri += 1) {
     const round = rawRounds[ri];
@@ -100,6 +100,7 @@ function validateRounds(db, userId, rawRounds, { keepDeletedIds = new Set() } = 
     }
 
     const amounts = new Map();
+    const friendIds = [];
     for (const item of items) {
       if (!item || typeof item !== 'object') throw badRequest(`${label}明细格式不正确`);
       const friendId = Number(item.friendId);
@@ -107,47 +108,41 @@ function validateRounds(db, userId, rawRounds, { keepDeletedIds = new Set() } = 
       if (amounts.has(friendId)) throw badRequest(`${label}不能有重复的参与者`);
       const cents = toCents(item.amount, { required: true, field: friendId === 0 ? '我的金额' : '麻友金额' });
       amounts.set(friendId, cents);
+      if (friendId !== 0) friendIds.push(friendId);
     }
     if (!amounts.has(0)) throw badRequest(`${label}需包含我的金额`);
 
-    const friendIds = [];
-    for (const item of items) {
-      const friendId = Number(item.friendId);
-      if (friendId !== 0) friendIds.push(friendId);
+    for (const friendId of friendIds) {
+      if (seenFriends.has(friendId)) continue;
+      const friend = findFriend.get(friendId, userId);
+      if (!friend) throw badRequest(`麻友 ${friendId} 不存在`);
+      if (friend.deleted && !keepDeletedIds.has(friendId)) throw badRequest('不能选择已删除的麻友');
+      seenFriends.add(friendId);
+      playerOrder.push(friendId);
     }
-    const key = friendIds.slice().sort((a, b) => a - b).join(',');
-    if (participantKey === null) {
-      participantKey = key;
-      friendOrder = friendIds.slice();
-      for (const friendId of friendIds) {
-        const friend = findFriend.get(friendId, userId);
-        if (!friend) throw badRequest(`麻友 ${friendId} 不存在`);
-        if (friend.deleted && !keepDeletedIds.has(friendId)) throw badRequest('不能选择已删除的麻友');
-      }
-    } else if (key !== participantKey) {
-      throw badRequest('每轮的参与麻友需保持一致');
-    }
+    parsed.push({ label, amounts });
+  }
 
+  const totals = new Map([[0, 0]]);
+  for (const friendId of playerOrder) totals.set(friendId, 0);
+  const rounds = [];
+  for (const { label, amounts } of parsed) {
     const ordered = [];
     let any = false;
-    for (const friendId of [0, ...friendOrder]) {
+    for (const friendId of [0].concat(playerOrder.filter((id) => amounts.has(id)))) {
       const cents = amounts.get(friendId);
       if (cents !== 0) any = true;
       ordered.push({ friendId, amount: cents });
+      totals.set(friendId, totals.get(friendId) + cents);
     }
     if (!any) throw badRequest(`${label}至少填写一位的输赢`);
     rounds.push({ items: ordered });
   }
 
-  const totals = new Map([[0, 0]]);
-  for (const friendId of friendOrder) totals.set(friendId, 0);
-  for (const round of rounds) {
-    for (const item of round.items) totals.set(item.friendId, totals.get(item.friendId) + item.amount);
-  }
   return {
     rounds,
     myAmount: totals.get(0),
-    players: friendOrder.map((friendId) => ({ friendId, amount: totals.get(friendId) })),
+    players: playerOrder.map((friendId) => ({ friendId, amount: totals.get(friendId) })),
   };
 }
 
