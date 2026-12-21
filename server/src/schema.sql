@@ -179,3 +179,24 @@ CREATE INDEX IF NOT EXISTS idx_score_round_session ON score_round (session_id, r
 CREATE INDEX IF NOT EXISTS idx_score_invite_session ON score_invite (session_id);
 CREATE INDEX IF NOT EXISTS idx_score_edit_session ON score_edit_request (session_id, status);
 CREATE INDEX IF NOT EXISTS idx_score_game_session ON score_session_game (session_id);
+
+-- ==================== 单人场次的逐小局记录 ====================
+-- 记一场时可选「记本场结果」或「逐小局记录」；逐小局保存时把各轮累计写入 game.my_amount / game_player.amount。
+CREATE TABLE IF NOT EXISTS game_round (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  game_id    INTEGER NOT NULL REFERENCES game (id) ON DELETE CASCADE,
+  round_no   INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE (game_id, round_no)
+);
+
+CREATE TABLE IF NOT EXISTS game_round_item (
+  id        INTEGER PRIMARY KEY AUTOINCREMENT,
+  round_id  INTEGER NOT NULL REFERENCES game_round (id) ON DELETE CASCADE,
+  friend_id INTEGER NOT NULL,             -- 0 表示本人；其余为用户名下的麻友 id
+  amount    INTEGER NOT NULL,             -- 分，正赢负输
+  UNIQUE (round_id, friend_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_game_round_game ON game_round (game_id, round_no);

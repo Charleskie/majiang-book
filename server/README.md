@@ -39,7 +39,7 @@ npm test
 ```
 
 - 使用 Node 内置 `node:test` 和内存 SQLite，接口测试仅监听本机随机端口。
-- 接口测试覆盖最近场次的排序、日期筛选、账号隔离和多人战绩关联。另有小程序金额、补差、报表、日期和分享数据测试，直接引用仓库根目录的 `utils/`。
+- 接口测试覆盖最近场次的排序、日期筛选、账号隔离、多人战绩关联，以及单人场次的逐小局新建/修改/清空与校验。另有小程序金额、补差、报表、日期和分享数据测试，直接引用仓库根目录的 `utils/`。
 
 ## 环境变量
 
@@ -90,9 +90,9 @@ server/
 | PUT | `/api/friends/:id` | 部分字段更新（`name/avatar/remark`） |
 | DELETE | `/api/friends/:id` | 软删；重复删除 404 |
 | GET | `/api/games` | 可用 `date=YYYY-MM-DD` 或 `from=&to=` 筛选（互斥）。可另传 `recent=1~100` 取最近 N 场，仍按时间和 ID 升序返回 |
-| GET | `/api/games/:id` | 单场详情。由计分局写入时附带当前用户的 `scoreSessionId` |
-| POST | `/api/games` | `{playedAt?, location?, myAmount, remark?, players:[{friendId, amount?}]}`，players 1~3 人；`players[].amount` 只接受 number |
-| PUT | `/api/games/:id` | 部分更新；传 `players` 时整体替换 |
+| GET | `/api/games/:id` | 单场详情。附带 `rounds:[{roundNo, items:[{friendId, amount}]}]`（无小局为 `[]`；`friendId=0` 表示本人）；由计分局写入时附带当前用户的 `scoreSessionId` |
+| POST | `/api/games` | 本场结果：`{playedAt?, location?, myAmount, remark?, players:[{friendId, amount?}]}`，players 1~3 人；`players[].amount` 只接受 number。或逐小局：`{playedAt?, location?, remark?, rounds:[{items:[{friendId, amount}]}]}`，每轮含本人（friendId=0）与相同的 1~3 位麻友、至少一项非 0，最多 200 轮；`myAmount` 与各麻友金额由各轮累计生成 |
+| PUT | `/api/games/:id` | 部分更新；传 `players` 时整体替换。逐小局场次传 `rounds` 时整体替换小局并重算累计；只改时间/地点/备注可省略 `rounds`；传 `rounds: []` 并同时给 `myAmount` 与 `players` 可清空小局改为本场结果 |
 | DELETE | `/api/games/:id` | 软删；重复删除 404 |
 | GET | `/api/calendar?month=YYYY-MM` | `[{date, count, net}]`，只含有记录的日期 |
 | GET | `/api/reports?period=week\|month\|year&date=YYYY-MM-DD` | 周/月/年报 |

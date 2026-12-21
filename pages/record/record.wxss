@@ -28,3 +28,33 @@
 .line input { flex: 1; height: 98rpx; text-align: right; }
 .pick { padding: 28rpx 0 28rpx 36rpx; }
 .pick .arrow { transform: rotate(135deg); margin: 0 6rpx 8rpx 16rpx; }
+
+/* ---------- 逐小局记录 ---------- */
+.mode-seg { margin: 2rpx 0 10rpx; }
+.mode-seg .seg.disabled { color: #b6c1ba; }
+.mode-tip { font-size: 24rpx; color: var(--ink3); line-height: 1.55; margin: 0 6rpx 20rpx; }
+.chip.locked { border-color: transparent; background: var(--soft); color: var(--ink2); }
+.rd-lock-tip { font-size: 24rpx; color: var(--ink3); line-height: 1.55; margin-top: 14rpx; }
+.rd-board { padding: 18rpx 28rpx 28rpx; margin-bottom: 20rpx; }
+.rd-head { display: flex; align-items: center; justify-content: space-between; min-height: 76rpx; font-size: 34rpx; font-weight: 650; }
+.rd-head .opt { font-size: 24rpx; color: var(--ink3); font-weight: 400; }
+.rd-labels { display: flex; justify-content: space-between; font-size: 24rpx; color: var(--ink3); padding: 6rpx 0 12rpx; }
+.rd-row { display: flex; align-items: center; gap: 14rpx; padding: 18rpx 0; border-top: 1rpx solid var(--line); }
+.rd-who { flex: 1; min-width: 0; }
+.rd-name { font-size: 28rpx; font-weight: 550; }
+.rd-sub { font-size: 24rpx; margin-top: 4rpx; }
+.rd-row input {
+  flex: none; width: 184rpx; height: 76rpx; line-height: 76rpx; padding: 0 16rpx;
+  text-align: right; background: var(--soft); border-radius: 12rpx; font-size: 31rpx;
+}
+.rd-submit { display: flex; gap: 18rpx; margin-top: 24rpx; }
+.rd-submit .btn { flex: 1; font-size: 29rpx; }
+.rd-submit .ghost { flex: .58; font-size: 27rpx; }
+.rd-totals { padding: 18rpx 28rpx 26rpx; margin-bottom: 20rpx; }
+.rd-total-row { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; padding: 20rpx 0; border-top: 1rpx solid var(--line); }
+.rd-tname { flex: 1; font-size: 29rpx; font-weight: 550; }
+.rd-total-row .amount { font-size: 33rpx; flex: none; }
+.rd-total-row.me { margin: 0 -14rpx; padding-left: 14rpx; padding-right: 14rpx; background: var(--soft); border-radius: 12rpx; border-top-color: transparent; }
+.rd-total-row.me + .rd-total-row { border-top-color: transparent; }
+.rd-total-row.me .amount { font-size: 38rpx; }
+.rd-empty { padding: 34rpx 28rpx; font-size: 25rpx; color: var(--ink3); line-height: 1.65; margin-bottom: 20rpx; }

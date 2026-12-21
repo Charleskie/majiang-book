@@ -18,6 +18,7 @@ Page({
     location: '',
     remark: '',
     players: [],
+    rounds: [],
     sumHint: { cls: '', text: '' }
   },
 
@@ -49,6 +50,19 @@ Page({
         tone: p.amount == null ? '' : fmt.tone(p.amount),
         amount: p.amount
       }))
+      const nameById = {}
+      g.players.forEach(p => { nameById[p.friendId] = p.name })
+      const rounds = (g.rounds || []).slice()
+        .sort((a, b) => (Number(b.roundNo) || 0) - (Number(a.roundNo) || 0))
+        .map(r => ({
+          roundNo: r.roundNo,
+          items: (r.items || []).map(it => ({
+            friendId: it.friendId,
+            name: it.friendId === 0 ? '我' : (nameById[it.friendId] || '麻友'),
+            amountText: fmt.signed(it.amount),
+            tone: fmt.tone(it.amount)
+          }))
+        }))
       const sumHint = money.checkTotal([g.myAmount].concat(players.map(p => p.amount)))
       this.setData({
         loading: false,
@@ -59,6 +73,7 @@ Page({
         location: g.location || '',
         remark: g.remark || '',
         players,
+        rounds,
         sumHint
       })
     } catch (err) {

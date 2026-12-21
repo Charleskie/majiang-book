@@ -263,3 +263,15 @@ image { display: block; flex: none; }
 .rank-times { font-size: 24rpx; color: var(--ink3); margin: 0 18rpx; }
 .rank-v { min-width: 150rpx; text-align: right; }
 .rank-note { font-size: 23rpx; color: var(--ink3); line-height: 1.6; padding: 18rpx 6rpx; }
+
+/* 逐小局记录（记一场页与场次详情共用） */
+.rounds-card { padding: 4rpx 28rpx; margin-bottom: 20rpx; }
+.round-row { padding: 10rpx 0 24rpx; border-bottom: 1rpx solid var(--line); }
+.round-row:last-child { border-bottom: 0; }
+.round-row.editing { background: var(--tint); margin: 0 -16rpx; padding-left: 16rpx; padding-right: 16rpx; border-radius: 14rpx; border-bottom-color: transparent; }
+.round-top { display: flex; align-items: center; justify-content: space-between; min-height: 78rpx; font-weight: 600; }
+.round-top > text { margin-right: auto; }
+.round-top .action { padding: 18rpx 0 18rpx 36rpx; font-weight: 500; }
+.round-top .remove { color: var(--lose); }
+.round-items { display: flex; flex-wrap: wrap; gap: 14rpx 54rpx; }
+.round-item { width: calc(50% - 27rpx); display: flex; align-items: center; justify-content: space-between; gap: 12rpx; font-size: 26rpx; color: var(--ink2); }

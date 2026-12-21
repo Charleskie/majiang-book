@@ -20,8 +20,22 @@
       </view>
       <view class="sum-hint {{sumHint.cls}}">{{sumHint.text}}</view>
     </view>
+    <block wx:if="{{rounds.length}}">
+      <view class="sec-head"><text class="t">小局记录</text><text class="link">{{rounds.length}} 轮 · 最新在前</text></view>
+      <view class="card rounds-card">
+        <view wx:for="{{rounds}}" wx:key="roundNo" class="round-row">
+          <view class="round-top"><text>第 {{item.roundNo}} 轮</text></view>
+          <view class="round-items">
+            <view wx:for="{{item.items}}" wx:for-item="it" wx:key="friendId" class="round-item">
+              <text class="truncate">{{it.name}}</text>
+              <text class="amount {{it.tone}}">{{it.amountText}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+    </block>
     <view class="detail-actions">
-      <button class="btn" bindtap="edit">{{scoreSessionId ? '编辑时间、地点和备注' : '编辑这一场'}}</button>
+      <button class="btn" bindtap="edit">{{scoreSessionId ? '编辑时间、地点和备注' : (rounds.length ? '编辑小局记录' : '编辑这一场')}}</button>
       <view class="delete" bindtap="remove">删除记录</view>
     </view>
   </block>
