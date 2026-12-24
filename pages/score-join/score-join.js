@@ -35,7 +35,10 @@ Page({
     inviterAvatarBg: '',
     members: [],
     memberCount: 0,
-    maxMembers: 8
+    maxMembers: 8,
+    roundCount: 0,
+    sessionStatus: '',
+    stateText: ''
   },
 
   async onLoad(query) {
@@ -73,10 +76,19 @@ Page({
         avatarBg: a.avatarBg
       }
     })
+    const state = info.state || ''
+    const roundCount = Number(info.roundCount) || 0
+    const sessionStatus = info.sessionStatus || ''
+    let stateText = ''
+    if (state === 'saved' || sessionStatus === 'saved') {
+      stateText = '本局已保存' + (roundCount ? ' · 共 ' + roundCount + ' 轮' : '')
+    } else if (sessionStatus === 'open') {
+      stateText = '计分中 · ' + (roundCount ? '已记 ' + roundCount + ' 轮' : '还没开始记分')
+    }
     this.setData({
       loading: false,
       error: '',
-      state: info.state || '',
+      state,
       sessionId: info.sessionId || 0,
       title: info.title || '',
       inviterName: String(inviter.name || '').trim() || '微信用户',
@@ -85,7 +97,10 @@ Page({
       inviterAvatarBg: av.avatarBg,
       members,
       memberCount: info.memberCount || members.length,
-      maxMembers: info.maxMembers || 8
+      maxMembers: info.maxMembers || 8,
+      roundCount,
+      sessionStatus,
+      stateText
     })
   },
 
@@ -121,5 +136,10 @@ Page({
 
   goHome() {
     wx.switchTab({ url: '/pages/home/home' })
+  },
+
+  // 转化入口：未加入 / 邀请失效时，引导新用户发起自己的计分局
+  goSetup() {
+    wx.navigateTo({ url: '/pages/score-setup/score-setup' })
   }
 })

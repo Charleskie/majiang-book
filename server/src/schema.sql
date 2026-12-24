@@ -173,12 +173,23 @@ CREATE TABLE IF NOT EXISTS score_session_game (
   UNIQUE (session_id, user_id)
 );
 
+-- 已保存计分局的战报分享：凭 token 只读查看本局排名与每轮明细，用于转发到麻友群
+CREATE TABLE IF NOT EXISTS score_report_share (
+  id                 INTEGER PRIMARY KEY AUTOINCREMENT,
+  token              TEXT NOT NULL UNIQUE,
+  session_id         INTEGER NOT NULL REFERENCES score_session (id) ON DELETE CASCADE,
+  created_by_user_id INTEGER NOT NULL REFERENCES user (id),
+  created_at         TEXT NOT NULL,
+  expires_at         TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_score_member_session ON score_member (session_id);
 CREATE INDEX IF NOT EXISTS idx_score_member_user ON score_member (user_id);
 CREATE INDEX IF NOT EXISTS idx_score_round_session ON score_round (session_id, round_no);
 CREATE INDEX IF NOT EXISTS idx_score_invite_session ON score_invite (session_id);
 CREATE INDEX IF NOT EXISTS idx_score_edit_session ON score_edit_request (session_id, status);
 CREATE INDEX IF NOT EXISTS idx_score_game_session ON score_session_game (session_id);
+CREATE INDEX IF NOT EXISTS idx_score_report_session ON score_report_share (session_id);
 
 -- ==================== 单人场次的逐小局记录 ====================
 -- 记一场时可选「记本场结果」或「逐小局记录」；逐小局保存时把各轮累计写入 game.my_amount / game_player.amount。

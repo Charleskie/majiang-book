@@ -54,6 +54,7 @@ function buildView(db, inv, session, viewerId) {
   const joined = rows.some((m) => m.user_id === viewerId);
   const expired = inv.expires_at <= now;
   const full = rows.length >= MAX_MEMBERS;
+  const roundCount = db.prepare('SELECT COUNT(*) AS c FROM score_round WHERE session_id = ?').get(session.id).c;
   let state = 'joinable';
   if (joined) state = 'joined';
   else if (session.status === 'saved') state = 'saved';
@@ -65,6 +66,7 @@ function buildView(db, inv, session, viewerId) {
     sessionId: session.id,
     title: session.title || '',
     sessionStatus: session.status,
+    roundCount,
     memberCount: rows.length,
     maxMembers: MAX_MEMBERS,
     members: memberView(db, rows).map((m) => Object.assign(m, { isMe: false })),

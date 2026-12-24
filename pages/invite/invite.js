@@ -111,5 +111,10 @@ Page({
 
   goMine() {
     wx.switchTab({ url: '/pages/mine/mine' })
+  },
+
+  // 转化入口：成为麻友后直接引导发起一局计分
+  goSetup() {
+    wx.navigateTo({ url: '/pages/score-setup/score-setup' })
   }
 })

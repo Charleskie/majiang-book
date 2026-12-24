@@ -42,3 +42,55 @@
   color: var(--ink3);
   margin-top: 4rpx;
 }
+
+/* 计分进度胶囊 */
+.scj-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-top: 18rpx;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  background: var(--soft);
+  font-size: 23rpx;
+  color: var(--ink2);
+}
+.scj-status .dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: var(--win);
+  flex: none;
+}
+.scj-status.saved .dot { background: #b7bdb5; }
+
+/* 加入权益说明 */
+.scj-perks {
+  text-align: left;
+  margin-top: 32rpx;
+  padding: 26rpx 28rpx;
+  background: var(--soft);
+  border-radius: 20rpx;
+}
+.scj-perk {
+  display: flex;
+  align-items: flex-start;
+  font-size: 26rpx;
+  color: var(--ink2);
+  line-height: 1.55;
+}
+.scj-perk + .scj-perk { margin-top: 14rpx; }
+.scj-perk .ico {
+  flex: none;
+  margin-right: 14rpx;
+  color: var(--green);
+  font-weight: 700;
+}
+
+/* 次级转化：没加入也能发起自己的计分局 */
+.scj-alt {
+  text-align: center;
+  font-size: 24rpx;
+  color: var(--green);
+  padding: 30rpx 0 0;
+}

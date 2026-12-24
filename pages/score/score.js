@@ -139,7 +139,16 @@ Page({
     sheetName: '',
     sheetAvatar: '🐼',
     emojiList: EMOJI,
-    savingFriend: false
+    savingFriend: false,
+    share: {
+      show: false,
+      loading: false,
+      error: '',
+      path: '',
+      title: '',
+      expiresAt: ''
+    },
+    sharePreview: { title: '', metaText: '', members: [] }
   },
 
   onLoad(query) {
@@ -512,12 +521,83 @@ Page({
     try {
       const s = await api.post('/score-sessions/' + this.data.id + '/save', {})
       this.applySession(s)
-      this.setData({ saving: false })
-      wx.showToast({ title: '已保存，战绩已写入', icon: 'success' })
+      // 保存成功直接弹战报分享钩子，弹层头部即保存成功提示
+      this.setData({ saving: false, 'share.path': '', 'share.error': '', 'share.loading': false })
+      this.openShareSheet()
     } catch (err) {
       this.setData({ saving: false })
       wx.showToast({ title: err.message || '保存失败', icon: 'none' })
     }
+  },
+
+  // ---------- 本局战报分享（保存后钩子 + 已保存状态入口） ----------
+  sharePreview() {
+    const d = this.data
+    const members = (d.members || [])
+      .slice()
+      .sort((a, b) => (Number(b.total) || 0) - (Number(a.total) || 0))
+      .map((m, i) => ({
+        id: m.id,
+        name: m.name,
+        isMe: m.isMe,
+        totalText: m.totalText,
+        totalTone: m.totalTone,
+        rank: i + 1,
+        top: i === 0 && (Number(m.total) || 0) > 0
+      }))
+    return {
+      title: String(d.title || '').trim() || '多人计分局',
+      metaText: d.members.length + ' 人 · ' + d.rounds.length + ' 轮',
+      members
+    }
+  },
+
+  shareTitle() {
+    const d = this.data
+    const name = String(d.title || '').trim()
+    const me = (d.members || []).find(m => m.isMe)
+    const head = name ? '「' + name + '」战报' : '多人计分战报'
+    const parts = []
+    if (me) parts.push('我 ' + me.totalText)
+    parts.push(d.members.length + ' 人 ' + d.rounds.length + ' 轮')
+    return head + '：' + parts.join('，')
+  },
+
+  async prepareShare() {
+    const sh = this.data.share
+    if (this.data.status !== 'saved' || sh.loading || sh.path) return
+    this.setData({ 'share.loading': true, 'share.error': '' })
+    try {
+      const d = await api.post('/score-reports', { sessionId: this.data.id })
+      const path = (d && d.path) || (d && d.token ? '/pages/score-report/score-report?t=' + d.token : '')
+      if (!path) throw new Error('生成战报链接失败')
+      this.setData({
+        'share.loading': false,
+        'share.error': '',
+        'share.path': path,
+        'share.expiresAt': (d && d.expiresAt) || ''
+      })
+    } catch (err) {
+      this.setData({ 'share.loading': false, 'share.error': err.message || '生成战报失败' })
+    }
+  },
+
+  openShareSheet() {
+    if (this.data.status !== 'saved') {
+      wx.showToast({ title: '先记几轮并保存本局', icon: 'none' })
+      return
+    }
+    this.setData({
+      'share.show': true,
+      'share.error': '',
+      'share.title': this.shareTitle(),
+      sharePreview: this.sharePreview()
+    })
+    return this.prepareShare()
+  },
+
+  closeShareSheet() {
+    this.setData({ 'share.show': false })
   },
 
   async respond(e) {

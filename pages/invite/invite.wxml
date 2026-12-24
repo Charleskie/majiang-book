@@ -6,7 +6,8 @@
     <view class="inv-title">邀请打不开</view>
     <view class="inv-sub">{{error}}</view>
     <view class="inv-actions">
-      <button class="btn" bindtap="goHome">去首页</button>
+      <button class="btn ghost" bindtap="goHome">去首页</button>
+      <button class="btn" bindtap="goSetup">我也要记一局</button>
     </view>
   </view>
 
@@ -36,29 +37,45 @@
       <view class="inv-state ok">✓ 已添加为麻友</view>
       <view class="inv-sub">你和 {{inviterNickname}} 已经互相出现在对方的麻友列表里了。</view>
       <view class="inv-actions">
-        <button class="btn ghost" bindtap="goHome">去首页</button>
-        <button class="btn" bindtap="goMine">查看麻友列表</button>
+        <button class="btn ghost" bindtap="goMine">查看麻友列表</button>
+        <button class="btn" bindtap="goSetup">发起一局计分</button>
       </view>
     </block>
 
     <block wx:elif="{{status === 'accepted'}}">
       <view class="inv-state">该邀请已被使用</view>
       <view class="inv-sub">这张邀请卡片已经被其他微信好友接受了，请让 {{inviterNickname}} 重新生成一张发给你。</view>
+      <view class="inv-actions">
+        <button class="btn ghost" bindtap="goHome">去首页</button>
+        <button class="btn" bindtap="goSetup">我也要记一局</button>
+      </view>
     </block>
 
     <block wx:elif="{{status === 'rejected' && rejectedByMe}}">
       <view class="inv-state">你已忽略该邀请</view>
       <view class="inv-sub">如果改变主意，可以让 {{inviterNickname}} 重新发一张邀请卡片。</view>
+      <view class="inv-actions">
+        <button class="btn ghost" bindtap="goHome">去首页</button>
+        <button class="btn" bindtap="goSetup">我也要记一局</button>
+      </view>
     </block>
 
     <block wx:elif="{{status === 'rejected'}}">
       <view class="inv-state">邀请已失效</view>
       <view class="inv-sub">请让 {{inviterNickname}} 重新生成一张邀请卡片。</view>
+      <view class="inv-actions">
+        <button class="btn ghost" bindtap="goHome">去首页</button>
+        <button class="btn" bindtap="goSetup">我也要记一局</button>
+      </view>
     </block>
 
     <block wx:else>
       <view class="inv-state">邀请已过期</view>
       <view class="inv-sub">邀请只有 7 天有效期，请让 {{inviterNickname}} 重新发一张给你。</view>
+      <view class="inv-actions">
+        <button class="btn ghost" bindtap="goHome">去首页</button>
+        <button class="btn" bindtap="goSetup">我也要记一局</button>
+      </view>
     </block>
   </view>
 </view>

@@ -25,6 +25,8 @@ router.use('/games', authRequired, require('./games'));
 // 多人多轮协作计分：/score-sessions 管理计分局，/score-invites 处理扫码/转发加入
 router.use('/score-sessions', authRequired, require('./scoreSessions'));
 router.use('/score-invites', authRequired, require('./scoreInvites'));
+// 计分战报分享：POST /score-reports 需登录（已保存计分局成员），GET /score-reports/:token 凭 token 公开只读
+router.use('/score-reports', require('./scoreReports'));
 router.use('/stats', authRequired, require('./stats'));
 // 战绩分享：/shares 内除 GET /shares/:token（凭专属 token 公开只读）外，其余路由自带 authRequired
 router.use('/shares', require('./shares'));

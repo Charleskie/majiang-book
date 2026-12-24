@@ -4,7 +4,8 @@
   <block wx:elif="{{members.length}}">
     <view class="sc-head">
       <view><text class="sc-status">{{status === 'saved' ? '已保存' : '计分中'}}</text> · {{members.length}} 人 · 已记 {{rounds.length}} 轮</view>
-      <view wx:if="{{status === 'open' && members.length < 8}}" class="action" bindtap="openInvite">＋ 邀请麻友</view>
+      <view wx:if="{{status === 'open' && members.length < 8}}" class="sc-head-act" bindtap="openInvite">＋ 邀请麻友</view>
+      <view wx:elif="{{status === 'saved'}}" class="sc-head-act" bindtap="openShareSheet">分享战报</view>
     </view>
     <!-- 修改申请 -->
     <block wx:if="{{pendingRequests.length}}">
@@ -167,5 +168,52 @@
     <view class="sheet-actions">
       <button class="btn" bindtap="saveLocalFriend" disabled="{{savingFriend}}">{{savingFriend ? '保存中…' : '保存并加入本局'}}</button>
     </view>
+  </view>
+</view>
+
+<!-- 已保存 / 保存后的战报分享钩子 -->
+<view wx:if="{{share.show}}" class="sheet-mask" bindtap="closeShareSheet">
+  <view class="sheet sc-share-sheet" catchtap="noop">
+    <view class="sc-saved-head">
+      <view class="sc-saved-ico">✓</view>
+      <view class="grow">
+        <view class="h3">本局已保存</view>
+        <view class="sc-saved-sub">战绩已写入 {{members.length}} 位参与者{{members.length > 1 ? '，之后修改需大家同意' : ''}}</view>
+      </view>
+    </view>
+    <view class="sc-brief">
+      <view class="sc-brief-head">
+        <text class="t truncate">{{sharePreview.title}}</text>
+        <text class="m">{{sharePreview.metaText}}</text>
+      </view>
+      <view wx:for="{{sharePreview.members}}" wx:key="id" class="sc-brief-row">
+        <text class="rk {{item.top ? 'gold' : ''}}">{{item.rank}}</text>
+        <view class="nm">
+          <text class="truncate">{{item.name}}{{item.isMe ? '（我）' : ''}}</text>
+          <text wx:if="{{item.top}}" class="tag">大赢家</text>
+        </view>
+        <text class="amount {{item.totalTone}}">{{item.totalText}}</text>
+      </view>
+    </view>
+    <block wx:if="{{share.loading || (!share.path && !share.error)}}">
+      <view class="invite-loading">正在准备战报卡片…</view>
+      <view class="sheet-actions sc-share-acts">
+        <button class="btn ghost" bindtap="closeShareSheet">稍后再说</button>
+      </view>
+    </block>
+    <block wx:elif="{{share.error}}">
+      <view class="invite-error">{{share.error}}</view>
+      <view class="sheet-actions sc-share-acts">
+        <button class="btn ghost" bindtap="closeShareSheet">稍后再说</button>
+        <button class="btn" bindtap="prepareShare">重新生成战报</button>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="sheet-actions sc-share-acts">
+        <button class="btn ghost" bindtap="closeShareSheet">稍后再说</button>
+        <button class="btn" open-type="share" data-share-path="{{share.path}}" data-share-title="{{share.title}}" data-share-image="/assets/share/report-cover.png">分享战报给麻友群</button>
+      </view>
+      <view class="invite-tip">战报为只读页面，只展示本局每轮输赢与累计，不含你其他账本记录。</view>
+    </block>
   </view>
 </view>

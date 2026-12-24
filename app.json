@@ -17,7 +17,8 @@
     "pages/score-list/score-list",
     "pages/score-setup/score-setup",
     "pages/score/score",
-    "pages/score-join/score-join"
+    "pages/score-join/score-join",
+    "pages/score-report/score-report"
   ],
   "window": {
     "navigationBarTextStyle": "black",

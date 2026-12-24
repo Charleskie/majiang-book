@@ -39,7 +39,7 @@ npm test
 ```
 
 - 使用 Node 内置 `node:test` 和内存 SQLite，接口测试仅监听本机随机端口。
-- 接口测试覆盖最近场次的排序、日期筛选、账号隔离、多人战绩关联，以及单人场次的逐小局新建/修改/清空、每轮更换麻友与校验。另有小程序金额、补差、报表、日期和分享数据测试，直接引用仓库根目录的 `utils/`。
+- 接口测试覆盖最近场次的排序、日期筛选、账号隔离、多人战绩关联，以及单人场次的逐小局新建/修改/清空、每轮更换麻友与校验。另有小程序金额、补差、报表、日期和分享数据测试，直接引用仓库根目录的 `utils/`。计分局、计分战报与邀请页的端到端用例在本地 `.workbuddy/tests/score-e2e.js`（内存库运行，不入库），覆盖战报生成复用、公开字段、过期与邀请进度 `roundCount`。
 
 ## 环境变量
 
@@ -99,6 +99,14 @@ server/
 | GET | `/api/stats/me` | 我的战绩 |
 | GET | `/api/stats/friends` | 麻友战绩列表 |
 | GET | `/api/stats/friends/:id` | 单个麻友战绩 + 同场 games |
+| POST | `/api/score-reports` | 需登录。`{sessionId}`：仅该计分局成员、且本局已保存（`status = 'saved'`）可生成；返回 `{token, path, expiresAt}`。同一局未过期时复用最近一条链接（30 天有效），过期后生成新 token |
+| GET | `/api/score-reports/:token` | 公开只读（无需登录）。token 为 32 位小写 hex；不存在/过期/对应局未保存返回 404。返回 `{sessionId, title, savedAt, createdAt, expiresAt, memberCount, roundCount, members:[{id,name,avatar,total}], rounds:[{roundNo, items:[{memberId, amount}]}]}`，只含公开成员字段与该局每轮金额，不返回 `myMemberId`、审批、用户身份等 |
+
+计分与分享相关路由说明：
+
+- `/api/score-invites` 的落地页信息另外返回 `roundCount`（该局已记轮数），供邀请页展示计分进度。
+- 战报 token 复用：同 `session_id` 在 `expires_at` 前直接复用最近一条 `score_report_share`，避免重复转发产生多条链接。
+- 表 `score_report_share(id, token UNIQUE, session_id, created_by_user_id, created_at, expires_at)`，随 `schema.sql` 在启动时自动建表；房间删除级联清理。
 
 `game.players[]` 返回 `{ friendId, name, deleted, amount }`：`deleted` 表示该麻友是否已软删（历史场次仍返回名字与金额），`amount` 未记录时为 `null`。
 

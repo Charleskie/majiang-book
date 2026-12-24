@@ -6,7 +6,8 @@
     <view class="inv-title">邀请打不开</view>
     <view class="inv-sub">{{error}}</view>
     <view class="inv-actions">
-      <button class="btn" bindtap="goHome">去首页</button>
+      <button class="btn ghost" bindtap="goHome">去首页</button>
+      <button class="btn" bindtap="goSetup">我也要记一局</button>
     </view>
   </view>
 
@@ -17,6 +18,9 @@
     </view>
     <view class="inv-from">{{inviterName}} 邀请你加入计分局</view>
     <view class="inv-title">{{title || '一起记分'}}</view>
+    <view wx:if="{{stateText}}" class="scj-status {{sessionStatus === 'saved' ? 'saved' : ''}}">
+      <text class="dot"></text>{{stateText}}
+    </view>
 
     <view class="scj-members">
       <view wx:for="{{members}}" wx:key="id" class="scj-m">
@@ -30,44 +34,58 @@
     <view class="scj-count">已有 {{memberCount}} / {{maxMembers}} 人</view>
 
     <block wx:if="{{state === 'joinable'}}">
-      <view class="inv-sub">同意后会加入这一局，局里每个人记的每轮输赢都会同步给你；保存时每位有账号的参与者都会自动获得一条战绩。</view>
+      <view class="scj-perks">
+        <view class="scj-perk"><text class="ico">✓</text><text>和 {{inviterName}} 一起记每一轮输赢</text></view>
+        <view class="scj-perk"><text class="ico">✓</text><text>保存后自动生成你的战绩与胜率</text></view>
+        <view class="scj-perk"><text class="ico">✓</text><text>每轮明细随时回看，改动需大家同意</text></view>
+      </view>
       <view class="inv-actions">
-        <button class="btn" bindtap="accept" disabled="{{responding}}">{{responding ? '加入中…' : '同意加入'}}</button>
+        <button class="btn" bindtap="accept" disabled="{{responding}}">{{responding ? '加入中…' : '同意并加入本局'}}</button>
       </view>
       <view class="inv-tip">邀请 7 天内有效，请在保存本局前加入</view>
+      <view class="scj-alt" bindtap="goSetup">我也想发起一局 ›</view>
     </block>
 
     <block wx:elif="{{state === 'joined'}}">
       <view class="inv-state ok">✓ 你已经在本局中</view>
-      <view class="inv-sub">可以直接进入计分局开始记分。</view>
+      <view class="inv-sub">可以和其他麻友一起记每一轮的输赢，点下面进入计分局。</view>
       <view class="inv-actions">
         <button class="btn" bindtap="enter">进入计分局</button>
       </view>
     </block>
 
     <block wx:elif="{{state === 'saved'}}">
-      <view class="inv-state">本局已保存</view>
-      <view class="inv-sub">已经保存的计分局不能再加入新成员了。</view>
+      <view class="inv-state">本局已保存，无法再加入</view>
+      <view class="inv-sub">用「来一局麻」也能把自己的牌局记清楚：每轮输赢自动累计，保存后生成战绩和胜率。</view>
       <view class="inv-actions">
         <button class="btn ghost" bindtap="goHome">去首页</button>
-        <button class="btn" bindtap="goList">我的计分局</button>
+        <button class="btn" bindtap="goSetup">我也要记一局</button>
       </view>
     </block>
 
     <block wx:elif="{{state === 'expired'}}">
       <view class="inv-state">邀请已过期</view>
-      <view class="inv-sub">邀请只有 7 天有效期，请让 {{inviterName}} 重新生成一个邀请。</view>
+      <view class="inv-sub">邀请只有 7 天有效期，请让 {{inviterName}} 重新邀请你；也可以自己发起一局。</view>
+      <view class="inv-actions">
+        <button class="btn ghost" bindtap="goHome">去首页</button>
+        <button class="btn" bindtap="goSetup">我也要记一局</button>
+      </view>
     </block>
 
     <block wx:elif="{{state === 'full'}}">
       <view class="inv-state">人数已满</view>
-      <view class="inv-sub">本局参与人数已达上限（{{maxMembers}} 人），无法再加入。</view>
+      <view class="inv-sub">本局参与人数已达上限（{{maxMembers}} 人），无法再加入。可以自己发起一局。</view>
+      <view class="inv-actions">
+        <button class="btn ghost" bindtap="goHome">去首页</button>
+        <button class="btn" bindtap="goSetup">我也要记一局</button>
+      </view>
     </block>
 
     <block wx:else>
       <view class="inv-state">暂时无法加入</view>
       <view class="inv-actions">
         <button class="btn ghost" bindtap="goHome">去首页</button>
+        <button class="btn" bindtap="goSetup">我也要记一局</button>
       </view>
     </block>
   </view>

@@ -1,0 +1,65 @@
+<view class="pad rp-page">
+  <view wx:if="{{loading}}" class="card loading rp-state">正在打开战报…</view>
+
+  <view wx:elif="{{error}}" class="card empty rp-state">
+    <image class="rp-emoji" src="/assets/ui/tile.svg" />
+    <view class="empty-title">战报打不开</view>
+    <view>{{error}}</view>
+    <button class="btn" bindtap="goSetup">我也要记一局</button>
+  </view>
+
+  <block wx:else>
+    <view class="rp-hero">
+      <view class="rp-kicker">多人计分 · 战报</view>
+      <view class="rp-title">{{title}}</view>
+      <view class="rp-meta">{{memberCount}} 人参与 · 共 {{roundCount}} 轮<text wx:if="{{savedText}}"> · {{savedText}} 保存</text></view>
+    </view>
+
+    <view class="sec-head">
+      <text class="t">本场排名</text>
+      <text class="link">按累计输赢</text>
+    </view>
+    <view class="card rp-ranks">
+      <view wx:for="{{members}}" wx:key="id" class="rp-rank-row {{item.top ? 'top' : ''}}">
+        <text class="rp-no {{item.top ? 'gold' : ''}}">{{item.rank}}</text>
+        <image wx:if="{{item.avatarUrl}}" class="friend-av" src="{{item.avatarUrl}}" mode="aspectFill" />
+        <view wx:else class="friend-av" style="{{item.avatarBg}}">{{item.avatarText}}</view>
+        <view class="friend-nm">
+          <view class="n rp-name-row">
+            <text class="truncate">{{item.name}}</text>
+            <text wx:if="{{item.top}}" class="rp-tag">大赢家</text>
+          </view>
+          <view class="s">{{item.statsText}}</view>
+        </view>
+        <text class="amount rp-total {{item.totalTone}}">{{item.totalText}}</text>
+      </view>
+      <view class="rp-note-line">胜率只计有输赢的轮次</view>
+    </view>
+
+    <view class="sec-head">
+      <text class="t">每轮明细</text>
+      <text class="link">{{roundCount}} 轮 · 最新在前</text>
+    </view>
+    <view wx:if="{{!rounds.length}}" class="card empty">本局还没有轮次记录</view>
+    <view wx:else class="card rounds-card">
+      <view wx:for="{{rounds}}" wx:key="roundNo" class="round-row">
+        <view class="round-top">
+          <text>第 {{item.roundNo}} 轮</text>
+        </view>
+        <view class="round-items">
+          <view wx:for="{{item.items}}" wx:for-item="it" wx:key="memberId" class="round-item">
+            <text class="truncate">{{it.name}}</text>
+            <text class="amount {{it.tone}}">{{it.amountText}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="rp-foot">{{expiryText ? expiryText + ' · ' : ''}}仅展示本局战报，不含分享人的其他账本记录</view>
+    <view class="rp-spacer"></view>
+  </block>
+</view>
+
+<view wx:if="{{!loading && !error}}" class="savebar rp-bar">
+  <button class="btn" bindtap="goSetup">我也要和麻友记一局</button>
+</view>
