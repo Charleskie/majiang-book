@@ -27,6 +27,8 @@ router.use('/score-sessions', authRequired, require('./scoreSessions'));
 router.use('/score-invites', authRequired, require('./scoreInvites'));
 // 计分战报分享：POST /score-reports 需登录（已保存计分局成员），GET /score-reports/:token 凭 token 公开只读
 router.use('/score-reports', require('./scoreReports'));
+// 微信订阅消息提醒：查询可用模板与配额、记录用户授权（均需登录）
+router.use('/subscribe', authRequired, require('./subscribe'));
 router.use('/stats', authRequired, require('./stats'));
 // 战绩分享：/shares 内除 GET /shares/:token（凭专属 token 公开只读）外，其余路由自带 authRequired
 router.use('/shares', require('./shares'));

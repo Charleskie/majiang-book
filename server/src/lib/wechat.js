@@ -3,8 +3,8 @@
 const { ApiError } = require('./errors');
 
 /**
- * 微信服务端接口（access_token + 小程序码）。
- * 仅用于生成计分邀请的小程序码；调用失败时给出明确错误，前端可回退到转发邀请卡。
+ * 微信服务端接口（access_token、小程序码、订阅消息）。
+ * 小程序码用于计分邀请（失败时前端可回退到转发邀请卡）；订阅消息用于计分修改提醒（失败只记日志，不影响主流程）。
  */
 
 let tokenCache = { token: '', expiresAt: 0 };
@@ -27,7 +27,7 @@ async function getAccessToken() {
   const appid = process.env.WX_APPID;
   const secret = process.env.WX_SECRET;
   if (!appid || !secret) {
-    throw new ApiError(500, '未配置 WX_APPID/WX_SECRET，无法生成小程序码');
+    throw new ApiError(500, '未配置 WX_APPID/WX_SECRET，无法调用微信接口');
   }
   if (tokenCache.token && Date.now() < tokenCache.expiresAt) return tokenCache.token;
 
@@ -103,4 +103,55 @@ async function getUnlimitedQrcode({ scene, page, width = 430 }) {
   return buf;
 }
 
-module.exports = { getAccessToken, getUnlimitedQrcode, clearTokenCache };
+/**
+ * 发送一次性订阅消息（cgi-bin/message/subscribe/send）。
+ * @param {{openid: string, templateId: string, page?: string, data: Record<string, {value: string}>}} opts
+ * @returns {Promise<{errcode: number, errmsg?: string}>} 微信返回的 errcode（0 成功；43101 用户拒收/无授权）
+ */
+async function sendSubscribeMessage({ openid, templateId, page, data }) {
+  if (!openid) throw new ApiError(400, '缺少订阅消息接收人');
+  if (!templateId) throw new ApiError(400, '缺少订阅消息模板 ID');
+  if (!data || typeof data !== 'object' || Array.isArray(data) || !Object.keys(data).length) {
+    throw new ApiError(400, '缺少订阅消息内容');
+  }
+
+  const payload = { touser: openid, template_id: templateId, data };
+  if (page) payload.page = page;
+  const body = JSON.stringify(payload);
+
+  async function post(token) {
+    const url = 'https://api.weixin.qq.com/cgi-bin/message/subscribe/send?access_token=' + encodeURIComponent(token);
+    let res;
+    try {
+      res = await fetchWithTimeout(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body,
+      });
+    } catch (err) {
+      throw new ApiError(502, '调用订阅消息接口失败');
+    }
+    if (!res.ok) throw new ApiError(502, '调用订阅消息接口失败');
+    let result = null;
+    try {
+      result = await res.json();
+    } catch (err) {
+      result = null;
+    }
+    if (!result || typeof result.errcode !== 'number') {
+      throw new ApiError(502, '订阅消息接口返回格式异常');
+    }
+    return result;
+  }
+
+  let token = await getAccessToken();
+  let result = await post(token);
+  if (result.errcode === 40001 || result.errcode === 42001) {
+    clearTokenCache();
+    token = await getAccessToken();
+    result = await post(token);
+  }
+  return result;
+}
+
+module.exports = { getAccessToken, getUnlimitedQrcode, sendSubscribeMessage, clearTokenCache };

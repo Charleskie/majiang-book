@@ -183,6 +183,16 @@ CREATE TABLE IF NOT EXISTS score_report_share (
   expires_at         TEXT NOT NULL
 );
 
+-- 微信订阅消息授权配额：用户每同意一次一次性模板授权，配额 +1；发送成功后 -1
+CREATE TABLE IF NOT EXISTS wx_subscribe_grant (
+  user_id      INTEGER NOT NULL REFERENCES user (id) ON DELETE CASCADE,
+  template_key TEXT NOT NULL,               -- editRequest（待同意提醒）| editResult（审批结果）
+  template_id  TEXT NOT NULL,               -- 授权时的模板 ID；配置换模板后旧配额不生效
+  quota        INTEGER NOT NULL DEFAULT 0,
+  updated_at   TEXT NOT NULL,
+  PRIMARY KEY (user_id, template_key)
+);
+
 CREATE INDEX IF NOT EXISTS idx_score_member_session ON score_member (session_id);
 CREATE INDEX IF NOT EXISTS idx_score_member_user ON score_member (user_id);
 CREATE INDEX IF NOT EXISTS idx_score_round_session ON score_round (session_id, round_no);

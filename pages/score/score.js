@@ -2,6 +2,7 @@ const api = require('../../utils/api')
 const fmt = require('../../utils/format')
 const money = require('../../utils/amount')
 const share = require('../../utils/share')
+const subscribe = require('../../utils/subscribe')
 const avatarUtil = require('../../utils/avatar')
 
 const EMOJI = ['🐯', '🌸', '🎩', '🐱', '🐼', '🦊', '🐰', '🐸']
@@ -148,7 +149,14 @@ Page({
       title: '',
       expiresAt: ''
     },
-    sharePreview: { title: '', metaText: '', members: [] }
+    sharePreview: { title: '', metaText: '', members: [] },
+    notify: {
+      enabled: false,
+      loading: false,
+      active: false,
+      remain: 0,
+      items: []
+    }
   },
 
   onLoad(query) {
@@ -162,12 +170,57 @@ Page({
       this.setData({ loading: false, error: '计分局不存在' })
       return
     }
+    this.loadNotify()
     return this.load(!this._loaded)
   },
 
   async onPullDownRefresh() {
     await this.load(false)
     if (wx.stopPullDownRefresh) wx.stopPullDownRefresh()
+  },
+
+  // 微信修改提醒：配置了订阅消息模板才显示入口；拉取失败保持原状态，不影响计分
+  async loadNotify() {
+    try {
+      await getApp().ensureLogin()
+      const n = await subscribe.fetchStatus()
+      this.setData({
+        'notify.enabled': n.enabled,
+        'notify.items': n.items,
+        'notify.remain': n.remain,
+        'notify.active': n.remain > 0
+      })
+    } catch (err) {}
+  },
+
+  // 点击开启 / 续 1 条：必须在点击回调里同步请求授权，再上报已同意的模板
+  async enableNotify() {
+    const nt = this.data.notify
+    if (!nt.enabled || nt.loading) return
+    const res = await subscribe.requestTemplates(nt.items)
+    if (!res.ok) {
+      wx.showToast({ title: subscribe.failureText(res), icon: 'none' })
+      return
+    }
+    if (!res.accepted.length) {
+      wx.showToast({ title: '未开启提醒', icon: 'none' })
+      return
+    }
+    this.setData({ 'notify.loading': true })
+    try {
+      const n = await subscribe.grant(res.accepted)
+      this.setData({
+        'notify.enabled': n.enabled,
+        'notify.items': n.items,
+        'notify.remain': n.remain,
+        'notify.active': n.remain > 0,
+        'notify.loading': false
+      })
+      wx.showToast({ title: '已开启提醒', icon: 'success' })
+    } catch (err) {
+      this.setData({ 'notify.loading': false })
+      wx.showToast({ title: (err && err.message) || '开启失败', icon: 'none' })
+    }
   },
 
   async load(first) {

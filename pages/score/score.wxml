@@ -7,6 +7,14 @@
       <view wx:if="{{status === 'open' && members.length < 8}}" class="sc-head-act" bindtap="openInvite">＋ 邀请麻友</view>
       <view wx:elif="{{status === 'saved'}}" class="sc-head-act" bindtap="openShareSheet">分享战报</view>
     </view>
+    <view wx:if="{{notify.enabled}}" class="sc-notify {{notify.active ? 'on' : ''}}" bindtap="enableNotify" aria-role="button" aria-label="{{notify.active ? '续期微信修改提醒' : '开启微信修改提醒'}}">
+      <view class="sc-notify-ico">{{notify.active ? '🔔' : '🔕'}}</view>
+      <view class="sc-notify-main">
+        <view class="sc-notify-t">{{notify.active ? '微信修改提醒已开启' : '开启微信修改提醒'}}</view>
+        <view class="sc-notify-s">{{notify.active ? '还可接收 ' + notify.remain + ' 条；麻友发起修改或审批有结果时微信通知你' : '麻友发起修改、审批有结果时微信通知你，不用一直盯着页面'}}</view>
+      </view>
+      <view class="sc-notify-btn">{{notify.loading ? '处理中' : (notify.active ? '续期' : '开启')}}</view>
+    </view>
     <!-- 修改申请 -->
     <block wx:if="{{pendingRequests.length}}">
       <view class="sec-head">

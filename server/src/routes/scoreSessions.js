@@ -10,6 +10,7 @@ const { toCents, toYuan } = require('../lib/money');
 const { str } = require('../lib/validate');
 const { nowLocalIso } = require('../lib/time');
 const wechat = require('../lib/wechat');
+const subscribe = require('../lib/subscribe');
 
 const router = express.Router();
 
@@ -36,6 +37,27 @@ function addDaysIso(localIso, days) {
 function displayNickname(nickname) {
   const n = String(nickname == null ? '' : nickname).trim();
   return n && n !== DEFAULT_NICKNAME ? n : DEFAULT_NICKNAME;
+}
+
+// ---------- 订阅消息提醒（微信订阅消息失败不影响计分与审批主流程） ----------
+function notifyTitle(session) {
+  const t = String((session && session.title) || '').trim();
+  return t || '多人计分';
+}
+
+function notifyActionText(action, roundNo) {
+  if (action === 'add_round') return '新增一轮';
+  if (action === 'update_round') return roundNo ? `修改第${roundNo}轮` : '修改一轮';
+  if (action === 'delete_round') return roundNo ? `删除第${roundNo}轮` : '删除一轮';
+  return '修改';
+}
+
+async function safeNotify(db, key, userIds, vars) {
+  try {
+    await subscribe.notify(db, key, userIds, vars);
+  } catch (err) {
+    console.error('[subscribe] 通知流程异常:', (err && err.message) || err);
+  }
 }
 
 function usersByIds(db, ids) {
@@ -516,11 +538,13 @@ function createEditRequest(db, session, requesterUserId, body) {
   if (session.status !== 'saved' && action === 'add_round') throw badRequest('计分中新增轮次可直接记录');
 
   let roundId = null;
+  let roundNo = 0;
   let payload = {};
   if (action === 'update_round' || action === 'delete_round') {
     roundId = parseId(body.roundId, 'roundId');
-    const round = db.prepare('SELECT id FROM score_round WHERE id = ? AND session_id = ?').get(roundId, id);
+    const round = db.prepare('SELECT id, round_no FROM score_round WHERE id = ? AND session_id = ?').get(roundId, id);
     if (!round) throw notFound('轮次不存在');
+    roundNo = round.round_no;
     if (action === 'delete_round') {
       const cnt = db.prepare('SELECT COUNT(*) AS c FROM score_round WHERE session_id = ?').get(id).c;
       if (cnt <= 1) throw badRequest('至少保留一轮计分');
@@ -547,7 +571,27 @@ function createEditRequest(db, session, requesterUserId, body) {
       applyEdit(db, session, db.prepare('SELECT * FROM score_edit_request WHERE id = ?').get(rid), now);
     }
   })();
-  return buildSessionView(db, loadSessionRow(db, id), requesterUserId);
+
+  let pendingNotify = null;
+  if (approvers.length) {
+    const requester = db.prepare('SELECT nickname FROM user WHERE id = ?').get(requesterUserId);
+    const actionText = notifyActionText(action, roundNo);
+    pendingNotify = {
+      approvers,
+      vars: {
+        title: notifyTitle(session),
+        requester: displayNickname(requester && requester.nickname),
+        actor: '',
+        action: actionText,
+        roundNo: roundNo || '',
+        result: '',
+        summary: actionText + '，待你同意',
+        time: subscribe.cnTime(now),
+        sessionId: id,
+      },
+    };
+  }
+  return { view: buildSessionView(db, loadSessionRow(db, id), requesterUserId), pendingNotify };
 }
 
 // ---------- 路由 ----------
@@ -706,17 +750,18 @@ router.post(
 // PUT /api/score-sessions/:id/rounds/:roundId { items } —— 修改某一轮（需其他在线麻友同意；无其他在线麻友时直接生效）
 router.put(
   '/:id/rounds/:roundId',
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     const db = req.app.locals.db;
     const id = parseId(req.params.id);
     const roundId = parseId(req.params.roundId, 'roundId');
     const session = loadSessionRow(db, id);
     requireMember(db, id, req.user.id);
-    const view = createEditRequest(db, session, req.user.id, {
+    const { view, pendingNotify } = createEditRequest(db, session, req.user.id, {
       action: 'update_round',
       roundId,
       items: (req.body || {}).items,
     });
+    if (pendingNotify) await safeNotify(db, 'editRequest', pendingNotify.approvers, pendingNotify.vars);
     ok(res, view);
   })
 );
@@ -724,13 +769,14 @@ router.put(
 // DELETE /api/score-sessions/:id/rounds/:roundId —— 删除某一轮（需其他在线麻友同意；无其他在线麻友时直接生效）
 router.delete(
   '/:id/rounds/:roundId',
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     const db = req.app.locals.db;
     const id = parseId(req.params.id);
     const roundId = parseId(req.params.roundId, 'roundId');
     const session = loadSessionRow(db, id);
     requireMember(db, id, req.user.id);
-    const view = createEditRequest(db, session, req.user.id, { action: 'delete_round', roundId });
+    const { view, pendingNotify } = createEditRequest(db, session, req.user.id, { action: 'delete_round', roundId });
+    if (pendingNotify) await safeNotify(db, 'editRequest', pendingNotify.approvers, pendingNotify.vars);
     ok(res, view);
   })
 );
@@ -762,12 +808,13 @@ router.post(
 // POST /api/score-sessions/:id/edit-requests —— 修改/删除轮次申请（计分中、已保存都需要其他在线麻友全部同意）
 router.post(
   '/:id/edit-requests',
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     const db = req.app.locals.db;
     const id = parseId(req.params.id);
     const session = loadSessionRow(db, id);
     requireMember(db, id, req.user.id);
-    const view = createEditRequest(db, session, req.user.id, req.body || {});
+    const { view, pendingNotify } = createEditRequest(db, session, req.user.id, req.body || {});
+    if (pendingNotify) await safeNotify(db, 'editRequest', pendingNotify.approvers, pendingNotify.vars);
     ok(res, view);
   })
 );
@@ -775,7 +822,7 @@ router.post(
 // POST /api/score-sessions/:id/edit-requests/:requestId/respond { approve }
 router.post(
   '/:id/edit-requests/:requestId/respond',
-  asyncHandler((req, res) => {
+  asyncHandler(async (req, res) => {
     const db = req.app.locals.db;
     const id = parseId(req.params.id);
     const rid = parseId(req.params.requestId, 'requestId');
@@ -791,11 +838,16 @@ router.post(
     if (approval.status !== 'pending') throw badRequest('你已经处理过这条申请');
     const body = req.body || {};
     if (typeof body.approve !== 'boolean') throw badRequest('缺少 approve 参数');
+    const roundRow = requestRow.round_id
+      ? db.prepare('SELECT round_no FROM score_round WHERE id = ? AND session_id = ?').get(requestRow.round_id, id)
+      : null;
     const now = nowLocalIso();
+    let outcome = '';
     db.transaction(() => {
       if (!body.approve) {
         db.prepare("UPDATE score_edit_approval SET status = 'rejected', decided_at = ? WHERE id = ?").run(now, approval.id);
         db.prepare("UPDATE score_edit_request SET status = 'rejected', decided_at = ? WHERE id = ?").run(now, rid);
+        outcome = 'rejected';
       } else {
         db.prepare("UPDATE score_edit_approval SET status = 'approved', decided_at = ? WHERE id = ?").run(now, approval.id);
         const remain = db
@@ -804,9 +856,25 @@ router.post(
         if (remain === 0) {
           db.prepare("UPDATE score_edit_request SET status = 'approved', decided_at = ? WHERE id = ?").run(now, rid);
           applyEdit(db, session, requestRow, now);
+          outcome = 'approved';
         }
       }
     })();
+    if (outcome && requestRow.requested_by_user_id !== req.user.id) {
+      const actionText = notifyActionText(requestRow.action, roundRow ? roundRow.round_no : 0);
+      const resultLabel = outcome === 'approved' ? '已通过' : '被拒绝';
+      await safeNotify(db, 'editResult', [requestRow.requested_by_user_id], {
+        title: notifyTitle(session),
+        requester: '',
+        actor: displayNickname(req.user.nickname),
+        action: actionText,
+        roundNo: roundRow ? roundRow.round_no : '',
+        result: resultLabel,
+        summary: actionText + resultLabel,
+        time: subscribe.cnTime(now),
+        sessionId: id,
+      });
+    }
     ok(res, buildSessionView(db, loadSessionRow(db, id), req.user.id));
   })
 );

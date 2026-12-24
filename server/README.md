@@ -39,7 +39,7 @@ npm test
 ```
 
 - 使用 Node 内置 `node:test` 和内存 SQLite，接口测试仅监听本机随机端口。
-- 接口测试覆盖最近场次的排序、日期筛选、账号隔离、多人战绩关联，以及单人场次的逐小局新建/修改/清空、每轮更换麻友与校验。另有小程序金额、补差、报表、日期和分享数据测试，直接引用仓库根目录的 `utils/`。计分局、计分战报与邀请页的端到端用例在本地 `.workbuddy/tests/score-e2e.js`（内存库运行，不入库），覆盖战报生成复用、公开字段、过期与邀请进度 `roundCount`。
+- 接口测试覆盖最近场次的排序、日期筛选、账号隔离、多人战绩关联，以及单人场次的逐小局新建/修改/清空、每轮更换麻友与校验；订阅消息测试覆盖模板配置解析、授权配额、修改申请/审批结果通知、43101 清零、失败保留配额、配额上限与字段截断（测试中替换 `wechat.sendSubscribeMessage`，不发起真实网络请求）。另有小程序金额、补差、报表、日期和分享数据测试，直接引用仓库根目录的 `utils/`。计分局、计分战报与邀请页的端到端用例在本地 `.workbuddy/tests/score-e2e.js`（内存库运行，不入库），覆盖战报生成复用、公开字段、过期与邀请进度 `roundCount`。
 
 ## 环境变量
 
@@ -49,6 +49,7 @@ npm test
 | `DB_FILE` | `server/data/ledger.db` | SQLite 文件路径 |
 | `TOKEN_SECRET` | 内置开发值 | token HMAC 密钥，生产必须修改 |
 | `WX_APPID` / `WX_SECRET` | 空 | 微信小程序登录参数，非 dev- code 需要 |
+| `WX_SUBSCRIBE_TEMPLATES` | 空（关闭） | 微信订阅消息模板配置（JSON）。未配置时订阅提醒功能整体关闭，小程序不显示入口；配置格式见下文「订阅消息提醒」 |
 | `ALLOW_DEV_LOGIN` | 未设置（关闭） | 设为 `1` 才允许 `dev-` 测试登录；否则 `dev-` code 返回 400。生产环境不要设置。 |
 
 ## 目录结构
@@ -99,6 +100,8 @@ server/
 | GET | `/api/stats/me` | 我的战绩 |
 | GET | `/api/stats/friends` | 麻友战绩列表 |
 | GET | `/api/stats/friends/:id` | 单个麻友战绩 + 同场 games |
+| GET | `/api/subscribe/status` | 需登录。返回 `{enabled, templates:{[key]:模板ID}, quotas:{[key]:剩余条数}, remain}`；`enabled=false` 表示后端未配置订阅消息模板 |
+| POST | `/api/subscribe/grant` | 需登录。`{keys:['editRequest'|'editResult']}`：前端在用户同意微信一次性订阅授权后上报，对应模板配额 +1（单模板上限 5）。未配置或 key 无效返回 400 |
 | POST | `/api/score-reports` | 需登录。`{sessionId}`：仅该计分局成员、且本局已保存（`status = 'saved'`）可生成；返回 `{token, path, expiresAt}`。同一局未过期时复用最近一条链接（30 天有效），过期后生成新 token |
 | GET | `/api/score-reports/:token` | 公开只读（无需登录）。token 为 32 位小写 hex；不存在/过期/对应局未保存返回 404。返回 `{sessionId, title, savedAt, createdAt, expiresAt, memberCount, roundCount, members:[{id,name,avatar,total}], rounds:[{roundNo, items:[{memberId, amount}]}]}`，只含公开成员字段与该局每轮金额，不返回 `myMemberId`、审批、用户身份等 |
 
@@ -155,6 +158,63 @@ game_player(id, game_id, friend_id, amount)   -- amount 为 NULL 表示未记录
 8. `dev-` 前缀登录默认关闭，仅 `ALLOW_DEV_LOGIN=1` 时开启（否则 400）；非 `dev-` code 且未配置 `WX_APPID/WX_SECRET` 时返回 500。
 9. `GET /api/games` 默认返回全部匹配记录，首页使用 `?recent=5`。
 10. 金额两位小数校验使用 `1e-6` 浮点容差（例如 `0.1+0.2` 的浮点尾差可接受，`12.345` 拒绝）。
+
+## 订阅消息提醒（计分修改审批）
+
+给多人计分的「修改申请 / 审批结果」提供微信服务通知，解决成员不在页面时等待审批的问题。基于**一次性订阅消息**实现（普通工具类小程序一般没有长期订阅），用户每同意一次模板授权、配额 +1；每成功发送一条扣 1。
+
+### 1. 在微信公众平台申请模板
+
+登录 `mp.weixin.qq.com` → 功能 → 订阅消息 → 公共模板库，按小程序类目选用两条模板，例如：
+
+- `editRequest`：待处理提醒类模板，建议字段 `thing1`（牌局/事项）、`thing2`（修改内容摘要）、`time3`（时间）
+- `editResult`：审批结果类模板，建议字段 `thing1`（结果摘要）、`thing2`（处理人）、`time3`（时间）
+
+字段名以所选模板详情页展示的关键词编号为准（如 `thing1`、`name2`、`time3`、`phrase4`），把模板 ID 和字段名填入 `WX_SUBSCRIBE_TEMPLATES`。不需要长期订阅能力。
+
+### 2. 配置 `WX_SUBSCRIBE_TEMPLATES`
+
+值是 JSON 字符串，一份 `server/.env.example` 里有完整示例：
+
+```json
+{
+  "editRequest": {
+    "id": "模板ID1",
+    "page": "pages/score/score?id={sessionId}",
+    "data": { "thing1": "{title}", "thing2": "{summary}", "time3": "{time}" }
+  },
+  "editResult": {
+    "id": "模板ID2",
+    "data": { "thing1": "{summary}", "thing2": "{actor}", "time3": "{time}" }
+  }
+}
+```
+
+- `page` 可省略，默认 `pages/score/score?id={sessionId}`（不要以 `/` 开头）。
+- `data` 的 key 是模板字段名，value 是带 `{变量}` 的文本；`thing*` 最多 20 字、`name*` 10 字、`phrase*` 5 字、`character_string*` 32 字，超长自动截断。
+- 可用变量：
+  - `editRequest`：`{title}` 牌局名（默认「多人计分」）、`{requester}` 申请人昵称、`{action}` 如「修改第2轮」/「删除第1轮」/「新增一轮」、`{roundNo}`、`{summary}` 如「修改第2轮，待你同意」、`{time}` 形如 `2026年12月24日 23:35`、`{sessionId}`
+  - `editResult`：`{title}`、`{actor}` 处理人昵称、`{action}`、`{roundNo}`、`{result}`「已通过」/「被拒绝」、`{summary}` 如「修改第2轮已通过」、`{time}`、`{sessionId}`
+- 任一 key 未配置则该事件不发；全部未配置时 `GET /api/subscribe/status` 返回 `enabled:false`，小程序隐藏「开启微信修改提醒」入口。
+- 修改配置后重启进程生效（`pm2 restart mahjong-ledger --update-env`）；只读环境变量，不需要改表。
+- 更换模板 ID 后，旧的授权配额自动失效（按 `wx_subscribe_grant.template_id` 校验）。
+
+### 3. 触发时机与失败处理
+
+| 事件 | 模板 key | 接收人 |
+| --- | --- | --- |
+| 发起修改/删除/新增一轮申请且需要他人同意 | `editRequest` | 除申请人外的全部在线成员（审批人） |
+| 最后一个审批人同意（生效）或任一审批人拒绝 | `editResult` | 申请人 |
+
+- 发送在数据库事务提交后进行；微信接口异常、超时、errcode 非 0 均不回滚业务、不影响审批接口响应，只写 `[subscribe]` 日志。
+- 仅当接收人已授权且当前配额 > 0 才发；微信返回 `43101`（拒收/授权用尽）时把配额清零；其他失败（如 `47003` 字段不匹配）保留配额。
+- 无审批人（只有本地麻友）时直接生效，不发通知；申请人撤销申请不发结果通知。
+- 配额存 `wx_subscribe_grant(user_id, template_key, template_id, quota, updated_at)`，主键 `(user_id, template_key)`，随用户删除级联清理。单模板上限 5，防止前端重复上报无限累加。
+- 授权上报 `POST /api/subscribe/grant` 由前端在 `wx.requestSubscribeMessage` 返回 `accept` 后调用；仅接受白名单 key 与当前已配置模板。
+
+### 4. 本地验证
+
+`npm test` 中的 `test/subscribe.test.js` 使用内存库并替换 `wechat.sendSubscribeMessage`，覆盖未配置关闭、授权与配额、待同意/通过/拒绝三类通知、43101 清零、失败保留配额、上限与字段截断。真实送达需在公众平台配好模板后由真人在小程序内点击「开启微信修改提醒」并走一次修改/审批，观察服务端日志 `[subscribe] 已发送` 与微信端通知；若报 `47003`，按日志检查字段名是否与所选模板一致。
 
 ## 常见问题
 
