@@ -193,8 +193,8 @@ game_player(id, game_id, friend_id, amount)   -- amount 为 NULL 表示未记录
 - `page` 可省略，默认 `pages/score/score?id={sessionId}`（不要以 `/` 开头）。
 - `data` 的 key 是模板字段名，value 是带 `{变量}` 的文本；`thing*` 最多 20 字、`name*` 10 字、`phrase*` 5 字、`character_string*` 32 字，超长自动截断。
 - 可用变量：
-  - `editRequest`：`{title}` 牌局名（默认「多人计分」）、`{requester}` 申请人昵称、`{action}` 如「修改第2轮」/「删除第1轮」/「新增一轮」、`{roundNo}`、`{summary}` 如「修改第2轮，待你同意」、`{time}` 形如 `2026年12月24日 23:35`、`{sessionId}`
-  - `editResult`：`{title}`、`{actor}` 处理人昵称、`{action}`、`{roundNo}`、`{result}`「已通过」/「被拒绝」、`{summary}` 如「修改第2轮已通过」、`{time}`、`{sessionId}`
+  - `editRequest`：`{title}` 牌局名（默认「多人计分」）、`{requester}` 申请人昵称、`{action}` 如「修改第2轮」/「删除第1轮」/「新增一轮」、`{roundNo}`、`{summary}` 如「修改第2轮，待你同意」、`{memberCount}` 本局人数、`{time}` 形如 `2026年12月24日 23:35`、`{sessionId}`
+  - `editResult`：`{title}`、`{actor}` 处理人昵称、`{action}`、`{roundNo}`、`{result}`「已通过」/「被拒绝」、`{summary}` 如「修改第2轮已通过」、`{memberCount}` 本局人数、`{time}`、`{sessionId}`
 - 任一 key 未配置则该事件不发；全部未配置时 `GET /api/subscribe/status` 返回 `enabled:false`，小程序隐藏「开启微信修改提醒」入口。
 - 修改配置后重启进程生效（`pm2 restart mahjong-ledger --update-env`）；只读环境变量，不需要改表。
 - 更换模板 ID 后，旧的授权配额自动失效（按 `wx_subscribe_grant.template_id` 校验）。

@@ -575,6 +575,7 @@ function createEditRequest(db, session, requesterUserId, body) {
   let pendingNotify = null;
   if (approvers.length) {
     const requester = db.prepare('SELECT nickname FROM user WHERE id = ?').get(requesterUserId);
+    const memberCount = db.prepare('SELECT COUNT(*) AS c FROM score_member WHERE session_id = ?').get(id).c;
     const actionText = notifyActionText(action, roundNo);
     pendingNotify = {
       approvers,
@@ -586,6 +587,7 @@ function createEditRequest(db, session, requesterUserId, body) {
         roundNo: roundNo || '',
         result: '',
         summary: actionText + '，待你同意',
+        memberCount,
         time: subscribe.cnTime(now),
         sessionId: id,
       },
@@ -863,6 +865,7 @@ router.post(
     if (outcome && requestRow.requested_by_user_id !== req.user.id) {
       const actionText = notifyActionText(requestRow.action, roundRow ? roundRow.round_no : 0);
       const resultLabel = outcome === 'approved' ? '已通过' : '被拒绝';
+      const memberCount = db.prepare('SELECT COUNT(*) AS c FROM score_member WHERE session_id = ?').get(id).c;
       await safeNotify(db, 'editResult', [requestRow.requested_by_user_id], {
         title: notifyTitle(session),
         requester: '',
@@ -871,6 +874,7 @@ router.post(
         roundNo: roundRow ? roundRow.round_no : '',
         result: resultLabel,
         summary: actionText + resultLabel,
+        memberCount,
         time: subscribe.cnTime(now),
         sessionId: id,
       });
