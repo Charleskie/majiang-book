@@ -217,11 +217,14 @@
       </view>
     </block>
     <block wx:else>
+      <view class="invite-tip">
+        <view class="invite-direct-tip">持有链接的人（包括收到转发的人）30 天内可查看本局成员的昵称、头像、累计及逐轮输赢。</view>
+        <view>有效期从链接生成时算起，查看无需登录。战报只读，不含其他账本记录。</view>
+      </view>
       <view class="sheet-actions sc-share-acts">
         <button class="btn ghost" bindtap="closeShareSheet">稍后再说</button>
         <button class="btn" open-type="share" data-share-path="{{share.path}}" data-share-title="{{share.title}}" data-share-image="/assets/share/report-cover.png">分享战报给麻友群</button>
       </view>
-      <view class="invite-tip">战报为只读页面，只展示本局每轮输赢与累计，不含你其他账本记录。</view>
     </block>
   </view>
 </view>
