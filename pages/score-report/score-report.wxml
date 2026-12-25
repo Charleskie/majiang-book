@@ -9,7 +9,7 @@
   </view>
 
   <block wx:else>
-    <view class="rp-hero">
+    <view class="card rp-head">
       <view class="rp-kicker">多人计分 · 战报</view>
       <view class="rp-title">{{title}}</view>
       <view class="rp-meta">{{memberCount}} 人参与 · 共 {{roundCount}} 轮<text wx:if="{{savedText}}"> · {{savedText}} 保存</text></view>
